@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+link() {
+    if [[ -e "$2" || -L "$2" ]]; then
+        [[ "$1" -ef "$2" ]] || { echo "Already in use: $2" >&2; exit 1; }
+    else
+        mkdir -p "$(dirname "$2")"
+        ln -s "$1" "$2"
+    fi
+}
+link "$root/scripts/gpuq-web" "$HOME/.local/bin/gpuq-web"
+for dir in "${CODEX_HOME:-$HOME/.codex}/skills" "$HOME/.agents/skills"; do
+    link "$root/skills/gpuq-experiments" "$dir/gpuq-experiments"
+done

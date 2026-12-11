@@ -1,0 +1,52 @@
+/* B uses the same controls and layout as A. Element Plus supplies dark component
+   states (including poppers mounted on body); these tokens match the GPU rack. */
+html.dark {
+  --canvas:#12191f; --ink:#e1e9f0; --mute:#adbbc8; --line:#35434e;
+  --surface:#1c252d; --raised:#26333d; --green:#97e6c3; --accent:#9ac9fe;
+  --gpuq-bg:#20483b; --external-bg:#303b43; --external-ink:#c5cfd6;
+  --el-bg-color:var(--surface); --el-bg-color-page:var(--canvas); --el-bg-color-overlay:#24303a;
+  --el-text-color-primary:var(--ink); --el-text-color-regular:#c5d5df; --el-text-color-secondary:var(--mute);
+  --el-fill-color-blank:var(--surface); --el-fill-color-light:#26333d; --el-fill-color-lighter:#222d36;
+  --el-border-color:#4c5c68; --el-border-color-light:#41505c; --el-border-color-lighter:var(--line);
+}
+html.dark .shell{background:#10161b;border-right:1px solid var(--line)}
+html.dark .brand-glyph{background:#56d7c5}
+html.dark .shell nav :is(.router-link-exact-active,.current){background:#233c40;box-shadow:inset 3px 0 #4cd9c0}
+html.dark .env b{color:#8ae1ce}
+html.dark .theme-switch button[aria-pressed=true]{color:#a4eedc;background:#274741}
+html.dark .workspace :is(.panel,.job-strip,.settings-card,.server-card,.table-card,.toolbar,.info-card,.hero-stat,.tags-bar){background:var(--surface);border-color:var(--line)}
+html.dark .dashboard .rack{--host-color:#c4b3f2;--state-job:#a0caff;--state-external:#edc585}
+html.dark .dashboard .gpu-bar-wrap{background:#33404b}
+html.dark :is(.proc-chip,.proc-chip-dialog){color:var(--external-ink);background:var(--external-bg);border-color:#72818b}
+html.dark :is(.proc-chip.proc-job,.proc-chip-dialog.owned){background:var(--gpuq-bg);color:var(--green);border-color:#53b98d}
+html.dark .dashboard .status-dot.online{background:#62c98f}
+html.dark .dashboard .job-strip b{color:#c5e7f4}
+html.dark .workspace .el-table{--el-table-header-bg-color:var(--raised);--el-table-header-text-color:var(--ink);--el-table-tr-bg-color:var(--surface);--el-table-row-hover-bg-color:#2b3945}
+html.dark .workspace .el-table th.el-table__cell{background:var(--raised);color:var(--ink)}
+html.dark .workspace .table-card .el-table-fixed-column--right{background:var(--surface)!important}
+html.dark .el-button--primary:not(.is-link,.is-text,.is-plain),html.dark .workspace .add-btn{
+  --el-button-bg-color:#96e8d9;--el-button-border-color:#96e8d9;--el-button-text-color:#17362f;
+  --el-button-hover-bg-color:#b4f1e6;--el-button-hover-border-color:#b4f1e6;--el-button-hover-text-color:#142f29;
+  --el-button-active-bg-color:#7bcbbb;--el-button-active-text-color:#142f29;--el-button-active-border-color:#7bcbbb;
+}
+html.dark .workspace .add-btn{background:var(--el-button-bg-color)!important;border-color:var(--el-button-border-color)!important}
+html.dark :is(.workspace select,.host-code,.tags-bar,.info-item-full code,.receipt,.policy-hint,.advanced-hint,.start-summary,.pill-count){background:var(--raised);color:var(--ink);border-color:var(--line)}
+html.dark :is(.info-title,.server-title,.meta-value,.hero-stat,.gpu-id-dialog,.gpu-mem-dialog,.desc-content){color:var(--ink)}
+html.dark :is(.page-subtitle,.info-label,.meta-label,.stat-text,.muted,.tag-job-count,.tag-desc-text,.gpu-name-dialog,.gpu-util-dialog,.stage-state,.status-badge){color:var(--mute)}
+html.dark :is(.desc-content:hover,.gpu-bar-dialog-wrap){background:var(--raised)}
+html.dark .workspace .status-pill{background:var(--surface);border-color:var(--line);color:var(--mute)}
+html.dark .workspace .status-pill.active,html.dark .status-pill.active .pill-count{background:#294359;border-color:#6286a5;color:#cee7fc}
+html.dark :is(.soft-btn,.icon-soft,.action-detail){background:var(--raised)!important;border-color:var(--line)!important;color:var(--accent)!important}
+html.dark :is(.badge-running,.wait-ready,.action-start){background:var(--gpuq-bg)!important;color:var(--green)!important}
+html.dark :is(.badge-queued,.badge-completed_with_warnings,.wait-waiting,.wait-scheduled){background:#493c28;color:#f2d18c}
+html.dark :is(.badge-failed,.badge-lost,.wait-blocked){background:#512e38;color:#ffb8c3}
+html.dark .badge-completed{background:#2b4360;color:#c0ddff}
+html.dark .badge-canceled{background:var(--external-bg);color:var(--external-ink)}
+html.dark .stage-state[data-state=manual]{color:#f2d18c}
+html.dark .stage-state[data-state=completed]::before{background:#62c98f}
+html.dark .text-green{color:var(--green)}html.dark .text-red{color:#ff9b9b}
+@media(max-width:720px){html.dark .shell nav :is(.router-link-exact-active,.current){box-shadow:inset 0 -2px #4cd9c0}}
+html.dark .workspace :is(.jobs-hero,.page-header,.page-title) h2{color:var(--ink)}
+html.dark .workspace :is(.jobs-hero,.servers-page .page-header,.page-title){background:transparent;box-shadow:none}
+html.dark .workspace .jobs-hero::after{content:none}
+html.dark .workspace .add-btn{box-shadow:none}

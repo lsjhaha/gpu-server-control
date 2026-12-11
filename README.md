@@ -10,6 +10,10 @@ It is built for the everyday workflow of research labs, student teams, and small
 - Move conda environments between servers without repeating manual `conda-pack` steps
 - Send jobs to remote GPU machines with a lightweight queue runner
 
+## GPUQ Web for Linux
+
+For cross-server scheduling, experiment matrices, checkpoint-linked evaluation and TensorBoard, see [GPUQ Web](gpuq-web/README.md). Its sandbox runs locally with simulated GPUs. The Windows desktop setup follows below.
+
 ## Screenshots
 
 ![GPU Monitor](assets/en1.png)
@@ -231,4 +235,4 @@ build_exe.bat
 
 ## License
 
-No license has been selected yet. Add a license before publishing if you want others to reuse or modify the project.
+The new GPUQ Web component is [MIT licensed](gpuq-web/LICENSE). The original Windows desktop and queue runner have no declared license.

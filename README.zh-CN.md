@@ -10,6 +10,21 @@ GPU Server Control 是一个运行在 Windows 本机上的开源桌面工具，�
 - 在不同服务器之间迁移 conda 环境，减少重复手工打包和解压
 - 用轻量队列工具把任务分发到远端 GPU 机器
 
+## GPUQ Web 网页版
+
+新增的 Linux 网页版支持跨服务器排队、实验矩阵、按 checkpoint 核对评测和内嵌 TensorBoard，自带模拟集群。安装与示例见 [GPUQ Web](gpuq-web/README.md)。在 Linux 或 WSL2 上，准备 Python 3.10/3.11（含 venv）、Node.js 20 和 npm 后运行以下命令。
+
+```bash
+cd gpuq-web
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements.txt
+(cd web && npm ci && npm run build)
+./start.sh
+```
+
+浏览器打开 `http://127.0.0.1:5182` 即可体验模拟集群。下文是 Windows 桌面版的用法。
+
 ## 示例截图
 
 ![GPU 监控](assets/cn1.png)
@@ -231,4 +246,4 @@ build_exe.bat
 
 ## License
 
-当前仓库还没有添加开源许可证。如果准备公开发布，建议补上 LICENSE。
+新增的 GPUQ Web 采用 [MIT 许可证](gpuq-web/LICENSE)。原 Windows 桌面版和队列工具尚未声明许可证。
