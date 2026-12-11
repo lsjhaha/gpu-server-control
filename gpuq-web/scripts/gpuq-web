@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Experiment CLI for the selected GPUQ instance."""
+import argparse
+import json
+import os
+from pathlib import Path
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+args = sys.argv[1:]
+endpoint = os.environ.get("GPUQ_WEB_API_URL") or os.environ.get("GPUQ_V2_URL")
+if args and args[0].startswith("--api-url="):
+    args = ["--api-url",args[0].split("=",1)[1],*args[1:]]
+if args[:1] == ["--api-url"]:
+    if len(args) < 3 or not args[1]:
+        sys.exit("usage: gpuq-v2 --api-url URL COMMAND")
+    endpoint, args = args[1], args[2:]
+if not endpoint:
+    config = Path.home() / ".config/gpuq-v2/url"
+    endpoint = config.read_text().strip() if config.is_file() else "http://127.0.0.1:5182"
+endpoint = endpoint.rstrip("/")
+os.environ["GPUQ_V2_URL"] = endpoint
+
+parser = argparse.ArgumentParser(description="GPUQ experiments. Use guide for authoring and capabilities for instance mode.")
+sub = parser.add_subparsers(dest="op", required=True)
+for op in ("guide","capabilities","example","groups","status","runs","ledger","plan","run","import",
+           "queue","quickstart","audit","result","progress","retry-stage","evaluate","lookup","explain"):
+    cmd = sub.add_parser(op)
+    if op != "guide":
+        cmd.add_argument("--json", action="store_true", help="machine-readable output")
+    if op in ("plan","run","import"):
+        cmd.add_argument("file", type=Path)
+        if op != "plan":
+            cmd.add_argument("--key", required=True, help="stable idempotency key")
+    if op=="evaluate":
+        cmd.add_argument("--stage", type=int, help="release only this stage")
+    if op in ("audit","result","progress","retry-stage","evaluate","explain"):
+        kind = {"retry-stage":"stage","explain":"job"}.get(op,"run")
+        cmd.add_argument("id", type=int, help=f"{kind} ID")
+    if op == "lookup":
+        cmd.add_argument("key", help="submission idempotency key")
+    if op in ("ledger","runs"):
+        cmd.add_argument("--project", required=op=="ledger")
+        cmd.add_argument("--protocol", default="default" if op=="ledger" else None)
+    if op == "progress":
+        cmd.add_argument("--since", metavar="REV")
+        cmd.add_argument("--follow", action="store_true", help="follow newer publications from the same external experiment")
+    if op == "guide":
+        cmd.add_argument("--local", action="store_true", help="read the bundled experiment skill offline")
+
+if not args or args[0] in ("--help","-h","help"):
+    parser.print_help()
+    print("Fleet commands include free, mode, jobs, job, logs, submit, preflight, servers, migrate-conda and migration.")
+    sys.exit()
+if args[0] not in sub.choices:
+    if args[0] == "install-codex":
+        sys.exit("Run scripts/install-agent from the GPUQ Web checkout.")
+    from gpuq_cli import main
+    sys.argv[1:] = args
+    try:
+        sys.exit(main())
+    except RuntimeError as exc:
+        sys.exit(str(exc))
+
+a = parser.parse_args(args)
+if hasattr(a, "id") and a.id <= 0:
+    parser.error("ID must be positive")
+guide = Path(__file__).resolve().parents[1] / "skills/gpuq-experiments/SKILL.md"
+if a.op == "guide" and a.local:
+    print(guide.read_text(), end="")
+    sys.exit()
+route = {"guide":"agent-guide", "run":"runs","plan":"plans/preview"}.get(a.op,a.op)
+params = {}
+body = None
+headers = {"Accept":"text/markdown" if a.op=="guide" else "application/json"}
+if a.op in ("plan","import","run"):
+    try:
+        raw = a.file.read_text(encoding="utf-8")
+        if a.file.suffix.lower() in (".yaml",".yml"):
+            try:
+                import yaml
+            except ImportError:
+                sys.exit("YAML input requires PyYAML in the CLI environment. JSON input uses the standard library.")
+            try:
+                raw = json.dumps(yaml.safe_load(raw),allow_nan=False)
+            except (yaml.YAMLError,TypeError,ValueError) as exc:
+                parser.error(f"invalid YAML manifest: {exc}")
+    except (OSError,UnicodeError) as exc:
+        parser.error(str(exc))
+    body = raw.encode()
+    if a.op != "plan":
+        headers["Idempotency-Key"] = a.key
+elif a.op in ("ledger","runs"):
+    params = {k:getattr(a,k) for k in ("project","protocol") if getattr(a,k) is not None}
+elif a.op == "lookup":
+    route = "submissions/by-key"
+    params = {"key":a.key}
+elif a.op=="quickstart":
+    route="quickstart"
+elif hasattr(a,"id"):
+    if a.op=="audit":
+        route=f"runs/{a.id}/audit"
+    elif a.op=="explain":
+        route = f"jobs/{a.id}/explain"
+    elif a.op=="retry-stage":
+        route, body = f"stages/{a.id}/retry", b"{}"
+    elif a.op=="evaluate":
+        route, body = f"runs/{a.id}/evaluate", json.dumps({"stage_id":a.stage} if a.stage is not None else {}).encode()
+    else:
+        route = f"runs/{a.id}"
+        if a.op=="progress":
+            route += "/progress"
+            if a.follow:
+                params["follow"] = "1"
+            if a.since:
+                headers["If-None-Match"] = '"'+a.since+'"'
+if body is not None:
+    headers["Content-Type"] = "application/json"
+url = endpoint + ("/health" if a.op=="status" else "/api/v2/"+route)
+if params:
+    url += "?" + urllib.parse.urlencode(params)
+try:
+    req = urllib.request.Request(url,data=body,headers=headers)
+    with urllib.request.urlopen(req,timeout=30) as response:
+        if a.op == "progress":
+            print(json.dumps(json.load(response),ensure_ascii=False,separators=(',',':')))
+        else:
+            print(response.read().decode().rstrip())
+except urllib.error.HTTPError as exc:
+    if exc.code==304 and a.op=="progress":
+        print('{"unchanged":true}' if a.json else "unchanged")
+        sys.exit(0)
+    sys.exit(f"HTTP {exc.code}: "+exc.read().decode(errors="replace"))
+except (OSError,ValueError) as exc:
+    if a.op=="guide" and isinstance(exc,OSError):
+        print(f"Instance guide unavailable at {endpoint}. Showing bundled guide.",file=sys.stderr)
+        print(guide.read_text(),end="")
+        sys.exit(0)
+    sys.exit(str(exc))

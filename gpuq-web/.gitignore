@@ -1,0 +1,15 @@
+.venv/
+.env
+.env.*
+__pycache__/
+*.py[cod]
+node_modules/
+dist/
+*.tsbuildinfo
+*.sqlite*
+*.db*
+*.log
+*.pem
+*.key
+events.out.tfevents.*
+state/
