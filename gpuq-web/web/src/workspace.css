@@ -42,3 +42,11 @@ html:not(.dark) .theme-switch,html:not(.dark) .env{border-color:var(--line)}
 html:not(.dark) .theme-switch button[aria-pressed=true]{background:#dfede9;color:#17594e}
 html:not(.dark) .env,html:not(.dark) .env b{color:#416057}
 @media(max-width:720px){html:not(.dark) .shell nav :is(.router-link-exact-active,.current){box-shadow:inset 0 -2px #277e73}}
+
+.language-switch{width:100%;min-height:30px;margin:0 0 10px;padding:3px 6px;font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;cursor:pointer}
+@media(min-width:721px) and (max-width:1090px){.language-switch{font-size:11px;padding-inline:0}}
+@media(max-width:720px){.language-switch{grid-row:1;grid-column:3;width:auto;margin:0}.shell .env{display:none}.shell nav{min-width:0}}
+html:lang(en){--gpu-status-width:88px;--gpu-util-width:50px}
+@media(max-width:400px){html:lang(en){--gpu-status-width:72px;--gpu-util-width:46px}}
+.exp-head.board-heading{margin-bottom:8px}
+.exp-head.board-heading h1{font-size:clamp(20px,2vw,25px)}

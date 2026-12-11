@@ -1,62 +1,31 @@
 # GPU Server Control
 
-[English](README.md)
+[English](README.md) · **简体中文**
 
-GPU Server Control 是一个运行在 Windows 本机上的开源桌面工具，用来通过 SSH 管理多台 Linux GPU 服务器。
+GPUQ Web 用来在多台 Linux GPU 服务器上排训练、跟评测。仓库里也保留了 Windows 桌面工具，可以通过 SSH 查看卡位、迁移 Conda 环境，或维护单台服务器的作业队列。
 
-它主要解决实验室、学生团队和小型 GPU 集群里最常见的几类重复劳动：
+![GPUQ Web 列出三台模拟服务器的空闲卡位、显存和进程](gpuq-web/docs/images/fleet-zh.png)
 
-- 一眼看清哪些服务器还有空闲 GPU
-- 在不同服务器之间迁移 conda 环境，减少重复手工打包和解压
-- 用轻量队列工具把任务分发到远端 GPU 机器
+| 使用场景 | 从这里开始 |
+| --- | --- |
+| **GPUQ 网页版** · Linux 或 WSL2 | [启动三台模拟服务器的沙箱](gpuq-web/README.zh-CN.md#先跑通沙箱) |
+| **Windows 桌面版** | [从源码启动](#快速开始)，或[构建便携版 EXE](#便携版-exe) |
 
 ## GPUQ Web 网页版
 
-新增的 Linux 网页版支持跨服务器排队、实验矩阵、按 checkpoint 核对评测和内嵌 TensorBoard，自带模拟集群。安装与示例见 [GPUQ Web](gpuq-web/README.md)。在 Linux 或 WSL2 上，准备 Python 3.10/3.11（含 venv）、Node.js 20 和 npm 后运行以下命令。
+提交作业时，写明允许的主机、所需卡数和实验命令。GPUQ 会在一台符合条件的主机上分配卡位，记录每个阶段在哪儿运行。实验矩阵里可以查训练和评测的进度，点开 TensorBoard 就能比较各组指标。
 
-```bash
-cd gpuq-web
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r backend/requirements.txt
-(cd web && npm ci && npm run build)
-./start.sh
-```
+![三组学习率的训练损失和评测 RMSE 在 TensorBoard 中并排展示](gpuq-web/docs/images/curves-zh.png)
 
-浏览器打开 `http://127.0.0.1:5182` 即可体验模拟集群。下文是 Windows 桌面版的用法。
+图里每条线对应一种学习率。这组沙箱实验中，`lr=0.14` 的曲线下降最快，到 step 59，评测 RMSE 降至 0.0082。
 
-## 示例截图
+[跟一组训练和评测](gpuq-web/README.zh-CN.md#跟一组实验从训练看到评测) · [看 TensorBoard 曲线](gpuq-web/README.zh-CN.md#在-tensorboard-里比较学习率) · [接入自己的服务器](gpuq-web/README.zh-CN.md#接入自己的服务器)
 
-![GPU 监控](assets/cn1.png)
+## Windows 桌面版
 
-![Conda 环境迁移](assets/cn2.png)
+桌面版有三个标签页。**GPU 监控**显示各台机器的利用率和显存。**Conda 环境迁移**通过共享目录打包、恢复环境。**任务队列**用来安装队列程序、提交作业和查看日志。
 
-![任务队列](assets/cn3.png)
-
-## 功能特性
-
-- 面向多台 Linux 服务器的紧凑型 GPU 看板
-- 通过 SSH 调用 `nvidia-smi` 进行 GPU 监控
-- 每张 GPU 使用进度条展示利用率和显存占用
-- 复用 SSH 连接，减少重复刷新时的重连开销
-- 支持 conda 环境打包、迁移、解压和 `conda-unpack`
-- 源服务器缺少 `conda-pack` 时自动尝试安装
-- 内置 `gpuq`，支持远端任务排队
-- 可视化管理服务器的 host、user、port 和密码登录
-- 支持中英文界面
-- 支持打包为便携版 Windows `.exe`
-
-## 这个项目想解决什么问题
-
-很多 GPU 工作流真正麻烦的并不是训练本身，而是训练前后的那堆重复操作：
-
-- 一台一台登录服务器
-- 反复执行 `nvidia-smi`
-- 猜哪台机器是真正空闲的
-- 手工重复 `conda-pack`
-- 在多个终端之间复制命令
-
-GPU Server Control 的目标，就是把这些日常运维动作收进一个桌面工具里。
+[GPU 监控截图](assets/cn1.png) · [Conda 迁移截图](assets/cn2.png) · [队列截图](assets/cn3.png)
 
 ## 运行要求
 
@@ -190,11 +159,7 @@ dist/GPU_Server_Control.exe
 6. 刷新状态或查看日志
 ```
 
-注意：
-
-- 远端 `gpuq` 目录必须对当前登录用户可写
-- 有些共享目录虽然能读，但不能写入运行时状态文件
-- 这种情况下，建议改成用户自己的目录，例如 `/home/<user>/.gpuq-runner`
+队列程序会把状态文件写入远端 `gpuq` 目录。如果共享存储只读，可以用自己的目录，例如 `/home/<user>/.gpuq-runner`。
 
 ## 常见问题
 
@@ -204,7 +169,7 @@ JSON 最后一项后面不能多写逗号。
 
 ### `Cannot find conda executable`
 
-请填写 conda 根目录，而不是 `bin` 目录。
+请填写 Conda 的安装根目录，也就是包含 `bin/` 的那一级目录。
 
 例如：
 

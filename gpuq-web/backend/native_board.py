@@ -128,14 +128,14 @@ def install(app):
             # Historical storage paths are preserved for collectors and replay.
             names = {}
             def link(label, target):
-                base = re.sub(r"[/\\\x00-\x1f]", "／", label).strip(". ") or "实验"
+                base = re.sub(r"[/\\\x00-\x1f]", "／", label).strip(". ") or "experiment"
                 while len(base.encode()) > 225:
                     base = base[:-1]
                 alias = base
                 duplicate = 1
                 while alias in names:
                     duplicate += 1
-                    alias = f"{base} · 第 {duplicate} 次"
+                    alias = f"{base} · #{duplicate}"
                 names[alias] = target
                 path = view / alias
                 if path.is_symlink() and path.readlink() == target:
@@ -185,7 +185,7 @@ def install(app):
                         if not child.is_dir():
                             continue
                         retry = re.fullmatch(r"attempt-(\d+)", child.name)
-                        suffix = (" · 重试 " + str(int(retry[1])-1)) if retry and int(retry[1]) > 1 else ""
+                        suffix = (" · retry " + str(int(retry[1])-1)) if retry and int(retry[1]) > 1 else ""
                         link(label + suffix, child)
             for path in view.iterdir():
                 if path.is_symlink() and path.name not in names:

@@ -1,10 +1,11 @@
 <template>
-  <details v-if="changes.length" class="changes"><summary>上次查看以来 · {{ changes.length }} 项变化</summary>
+  <details v-if="changes.length" class="changes"><summary>{{ uiText('上次查看以来 ·') }} {{ changes.length }} {{ uiText('项变化') }}</summary>
     <button v-for="item in changes" :key="item.id" @click="$emit('locate',item.id)">{{ item.title }} · {{ item.change }}</button>
-    <button @click="acknowledge">标为已读</button>
+    <button @click="acknowledge">{{ uiText('标为已读') }}</button>
   </details>
 </template>
 <script setup lang="ts">
+import {uiText} from '@/stores/i18n'
 import {computed,ref,watch} from 'vue'
 const props=defineProps<{records:any[];storageKey:string}>()
 defineEmits<{locate:[id:number]}>()
@@ -19,8 +20,8 @@ const entries=computed(()=>props.records.flatMap(r=>r.stages.map((s:any)=>{
 const changes=computed(()=>entries.value.flatMap(e=>{
   const old=baseline.value[e.key]
   let change=''
-  if(e.state!==old?.state && ['completed','failed','invalid','lost'].includes(e.state))change=e.state==='completed'?'新完成':'执行异常'
-  else if(e.score && old?.score!==e.score)change='评测结果已更新'
+  if(e.state!==old?.state && ['completed','failed','invalid','lost'].includes(e.state))change=e.state==='completed'?uiText('新完成'):uiText('执行异常')
+  else if(e.score && old?.score!==e.score)change=uiText('评测结果已更新')
   return change?[{...e,change}]:[]
 }))
 function snapshot(){return Object.fromEntries(entries.value.map(e=>[e.key,{state:e.state,score:e.score}]))}

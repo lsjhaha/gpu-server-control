@@ -1,51 +1,31 @@
 # GPU Server Control
 
-[中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md)
 
-GPU Server Control is an open-source Windows desktop tool for managing multiple Linux GPU servers over SSH.
+GPUQ Web schedules training and evaluation across Linux GPU servers. The Windows desktop client monitors the same kind of fleet over SSH and includes tools for moving Conda environments and managing a per-server queue.
 
-It is built for the everyday workflow of research labs, student teams, and small GPU clusters:
+![GPUQ Web showing free cards, memory use and processes on three simulated servers](gpuq-web/docs/images/fleet-en.png)
 
-- See which servers still have free GPUs at a glance
-- Move conda environments between servers without repeating manual `conda-pack` steps
-- Send jobs to remote GPU machines with a lightweight queue runner
+| Choose an interface | Start here |
+| --- | --- |
+| **GPUQ Web** · Linux or WSL2 | [Run the three-server sandbox](gpuq-web/README.md#run-the-sandbox) |
+| **Windows desktop** | [Run the desktop app from source](#quick-start) or [build a portable executable](#portable-windows-build) |
 
 ## GPUQ Web for Linux
 
-For cross-server scheduling, experiment matrices, checkpoint-linked evaluation and TensorBoard, see [GPUQ Web](gpuq-web/README.md). Its sandbox runs locally with simulated GPUs. The Windows desktop setup follows below.
+Give GPUQ a list of eligible hosts, a GPU count and an experiment command. It finds the cards on one host and records where each stage ran. Open the progress matrix to follow training and evaluation, then compare their metrics in the embedded TensorBoard.
 
-## Screenshots
+![TensorBoard showing training loss and evaluation RMSE for three learning rates](gpuq-web/docs/images/curves-en.png)
 
-![GPU Monitor](assets/en1.png)
+Each line is a learning rate. At step 59 the fastest-converging run in this sandbox example (`lr=0.14`) has a held-out RMSE of 0.0082.
 
-![Conda Migration](assets/en2.png)
+[Follow a two-seed experiment](gpuq-web/README.md#follow-a-run-from-training-to-evaluation) · [See the TensorBoard curves](gpuq-web/README.md#compare-learning-rates-in-tensorboard) · [Connect your servers](gpuq-web/README.md#connect-your-servers)
 
-![Queue Runner](assets/en3.png)
+## Windows desktop
 
-## Features
+The desktop app has three tabs. **GPU Monitor** shows utilization and memory on each host. **Conda Migration** packs and restores environments through shared storage. **Queue Runner** installs the bundled runner, submits jobs and displays their logs.
 
-- Compact GPU dashboard for multiple Linux servers
-- SSH-based GPU polling with `nvidia-smi`
-- Free/Busy GPU view with per-GPU progress bars
-- Persistent SSH session reuse for smoother refreshes
-- Conda environment packing, transfer, unpacking, and `conda-unpack`
-- Automatic `conda-pack` installation when missing on the source server
-- Built-in remote queue runner integration with bundled `gpuq`
-- GUI-based server management with host, user, port, and optional password
-- English and Chinese interface
-- Portable Windows `.exe` packaging
-
-## Why This Project Exists
-
-In many real GPU workflows, the annoying part is not training itself. It is the surrounding operational work:
-
-- logging into several servers one by one
-- checking `nvidia-smi` again and again
-- guessing which machine is actually usable
-- repacking the same conda environment manually
-- copying commands between terminals
-
-GPU Server Control turns those repeated shell tasks into a single desktop tool.
+[GPU Monitor screenshot](assets/en1.png) · [Conda Migration screenshot](assets/en2.png) · [Queue Runner screenshot](assets/en3.png)
 
 ## Requirements
 
@@ -179,11 +159,7 @@ Typical workflow:
 6. Refresh status or inspect logs
 ```
 
-Important note:
-
-- the remote `gpuq` directory must be writable by the remote user
-- on some servers, shared mount paths may be readable but not writable
-- if that happens, use a per-user path such as `/home/<user>/.gpuq-runner`
+The runner writes its state under the remote `gpuq` directory. A per-user path such as `/home/<user>/.gpuq-runner` works on clusters with read-only shared storage.
 
 ## Troubleshooting
 
@@ -193,7 +169,7 @@ Do not leave a trailing comma after the last item in JSON.
 
 ### `Cannot find conda executable`
 
-Use the conda root directory, not the `bin` directory.
+Enter the Conda installation root, the directory containing `bin/`.
 
 Example:
 

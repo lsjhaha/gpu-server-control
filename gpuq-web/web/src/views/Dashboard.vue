@@ -1,40 +1,40 @@
 <template>
   <div class="dashboard">
     <div class="exp-head">
-      <div><h1>调度总览</h1><span class="muted">{{ onlineCount }} / {{ data.servers.length }} 台服务器在线 · {{ totalCards }} 张 GPU</span></div>
-      <el-button type="primary" @click="$router.push('/jobs')">查看作业池 <el-icon><Right/></el-icon></el-button>
+      <div><h1>{{ uiText('调度总览') }}</h1><span class="muted">{{ onlineCount }} / {{ data.servers.length }} {{ uiText('台服务器在线 ·') }} {{ totalCards }} {{ uiText('张 GPU') }}</span></div>
+      <el-button type="primary" @click="$router.push('/jobs')">{{ uiText('查看作业池') }} <el-icon><Right/></el-icon></el-button>
     </div>
 
-    <div class="job-strip" aria-label="作业状态">
+    <div class="job-strip" :aria-label="uiText('作业状态')">
       <router-link v-for="(count,status) in normalizedJobCounts" :key="status" :to="{path:'/jobs',query:{status}}">
-        <span><i :class="'signal-'+status"></i>{{ statusLabel[status] }}</span><b>{{ count }}</b>
+        <span><i :class="'signal-'+status"></i>{{ uiText(statusLabel[status]) }}</span><b>{{ count }}</b>
       </router-link>
     </div>
 
     <div class="section-header fleet-heading">
-      <h2>集群卡位</h2>
-      <span class="section-sub">{{ freeCards }} / {{ totalCards }} 张 GPU 可调度</span><span v-if="apiDelayed" role="status" class="section-sub">连接中断 · 显示上次采样</span>
+      <h2>{{ uiText('集群卡位') }}</h2>
+      <span class="section-sub">{{ freeCards }} / {{ totalCards }} {{ uiText('张 GPU 可调度') }}</span><span v-if="apiDelayed" role="status" class="section-sub">{{ uiText('连接中断 · 显示上次采样') }}</span>
     </div>
     <div class="server-grid">
       <section v-for="sv in data.servers" :key="sv.server.name" class="server-card rack">
         <header class="server-header">
           <div class="host-line">
-            <h3><i class="status-dot" :class="{online:sv.server.status==='online'}" :title="sv.server.status==='online' ? '在线' : '离线'"></i>{{ sv.server.name }}</h3>
+            <h3><i class="status-dot" :class="{online:sv.server.status==='online'}" :title="sv.server.status==='online' ? uiText('在线') : uiText('离线')"></i>{{ sv.server.name }}</h3>
             <code :title="sv.server.host">{{ sv.server.host }}</code>
           </div>
           <div class="host-meta">
-            <span>{{ commonModel(sv) || (sv.gpus.length ? '混合 GPU' : '') }}</span>
-            <span>{{ sv.initializing ? '等待采样' : sv.server.status !== 'online' ? (sv.gpus.length?'离线 · 上次 '+sampleTime(sv):'主机离线') : sv.stale ? '上次采样 '+sampleTime(sv) : freeCount(sv)+' / '+sv.gpus.length+(sv.historical?' 上次可用':' 可调度') }}</span>
+            <span>{{ commonModel(sv) || (sv.gpus.length ? uiText('混合 GPU') : '') }}</span>
+            <span>{{ sv.initializing ? uiText('等待采样') : sv.server.status !== 'online' ? (sv.gpus.length?uiText('离线 · 上次 ')+sampleTime(sv):uiText('主机离线')) : sv.stale ? uiText('上次采样 ')+sampleTime(sv) : freeCount(sv)+' / '+sv.gpus.length+(sv.historical?uiText(' 上次可用'):uiText(' 可调度')) }}</span>
           </div>
         </header>
-        <p v-if="!sv.gpus.length" class="no-gpu">{{ sv.initializing ? '正在首次采集' : '暂无 GPU 数据' }}</p>
+        <p v-if="!sv.gpus.length" class="no-gpu">{{ sv.initializing ? uiText('正在首次采集') : uiText('暂无 GPU 数据') }}</p>
         <div v-else class="gpu-row column-head" aria-hidden="true">
-          <span>卡号</span><span>状态</span><span class="memory-heading">显存用量（MB）</span><span>利用率</span>
+          <span>{{ uiText('卡号') }}</span><span>{{ uiText('状态') }}</span><span class="memory-heading">{{ uiText('显存用量（MB）') }}</span><span>{{ uiText('利用率') }}</span>
         </div>
         <div v-for="gpu in sv.gpus" :key="gpu.gpu_index" :id="gpuId(sv.server.name,gpu.gpu_index)" tabindex="-1" class="gpu-item">
           <div class="gpu-row">
             <button type="button" class="gpu-id" :title="slotLabel(sv,gpu)" :aria-label="slotLabel(sv,gpu)" @click="focusCard(sv.server.name,gpu.gpu_index)">{{ gpu.gpu_index }}</button>
-            <span class="availability" :class="'state-'+rackState(sv,gpu)">{{ sv.historical && gpu.availability==='available' ? '上次空闲' : gpuLabel[gpu.availability] || gpu.availability || '未知' }}</span>
+            <span class="availability" :class="'state-'+rackState(sv,gpu)">{{ sv.historical && gpu.availability==='available' ? uiText('上次空闲') : uiText(gpuLabel[gpu.availability] || gpu.availability) || uiText('未知') }}</span>
             <div class="gpu-bar-wrap"><div class="gpu-bar" :class="memoryBand(gpu)" :style="{width:memPercent(gpu)+'%'}"></div></div>
             <span class="gpu-mem">{{ gpu.mem_used ?? '—' }}<small> / {{ gpu.mem_total ?? '—' }}</small></span>
             <span class="gpu-util">{{ gpu.util == null ? '—' : gpu.util+'%' }}</span>
@@ -53,34 +53,34 @@
             </template>
             <button v-if="gpu.processes.length > 2" type="button" class="more-procs"
               :aria-expanded="expanded.has(gpuId(sv.server.name,gpu.gpu_index))" @click="toggleProcesses(gpuId(sv.server.name,gpu.gpu_index))">
-              {{ expanded.has(gpuId(sv.server.name,gpu.gpu_index)) ? '收起' : '+'+(gpu.processes.length-2)+' 个进程' }}
+              {{ expanded.has(gpuId(sv.server.name,gpu.gpu_index)) ? uiText('收起') : '+'+(gpu.processes.length-2)+uiText(' 个进程') }}
             </button>
           </div>
-          <div v-if="gpu.process_error" class="proc-error">进程查询失败</div>
-          <div v-if="unlistedJobs(sv,gpu).length" class="leases">已分配 <router-link v-for="job in unlistedJobs(sv,gpu)" :key="job.id" :to="'/jobs/'+job.id">#{{ job.id }}</router-link></div>
+          <div v-if="gpu.process_error" class="proc-error">{{ uiText('进程查询失败') }}</div>
+          <div v-if="unlistedJobs(sv,gpu).length" class="leases">{{ uiText('已分配') }} <router-link v-for="job in unlistedJobs(sv,gpu)" :key="job.id" :to="'/jobs/'+job.id">#{{ job.id }}</router-link></div>
         </div>
       </section>
     </div>
     <!-- Recent jobs -->
     <div class="section-header">
-      <h2>最近作业</h2>
-      <el-button size="small" text type="primary" @click="$router.push('/jobs')">查看全部 →</el-button>
+      <h2>{{ uiText('最近作业') }}</h2>
+      <el-button size="small" text type="primary" @click="$router.push('/jobs')">{{ uiText('查看全部 →') }}</el-button>
     </div>
     <div class="table-card">
       <el-table :data="data.recent_jobs" stripe size="small" style="width: 100%">
         <el-table-column prop="id" label="ID" width="60" />
-        <el-table-column prop="name" label="作业名称" min-width="120" />
-        <el-table-column prop="server_name" label="服务器" width="100" />
-        <el-table-column prop="status" label="状态" width="100">
+        <el-table-column prop="name" :label="uiText('作业名称')" min-width="120" />
+        <el-table-column prop="server_name" :label="uiText('服务器')" width="100" />
+        <el-table-column prop="status" :label="uiText('状态')" width="100">
           <template #default="{ row }">
-            <span class="status-badge" :class="`badge-${row.status}`">{{ statusLabel[row.status] || row.status }}</span>
+            <span class="status-badge" :class="`badge-${row.status}`">{{ uiText(statusLabel[row.status] || row.status) }}</span>
           </template>
         </el-table-column>
         <el-table-column prop="gpus" label="GPUs" width="70" />
-        <el-table-column prop="command" label="命令" show-overflow-tooltip />
+        <el-table-column prop="command" :label="uiText('命令')" show-overflow-tooltip />
         <el-table-column label="" width="100">
           <template #default="{ row }">
-            <el-button size="small" text type="primary" @click="$router.push(`/jobs/${row.id}`)">详情</el-button>
+            <el-button size="small" text type="primary" @click="$router.push(`/jobs/${row.id}`)">{{ uiText('详情') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -89,6 +89,7 @@
 </template>
 
 <script setup lang="ts">
+import {uiText,localeTag} from '@/stores/i18n'
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { Right } from '@element-plus/icons-vue'
 import { dashboardFrame, mergeDashboard } from '@/stores/dashboard'
@@ -116,7 +117,7 @@ const normalizedJobCounts = computed(() => {
 })
 
 function sampleTime(sv:any){
-  return sv.collected_at ? new Date(sv.collected_at+'Z').toLocaleTimeString('zh-CN',{hour12:false}) : '—'
+  return sv.collected_at ? new Date(sv.collected_at+'Z').toLocaleTimeString(localeTag.value,{hour12:false}) : '—'
 }
 let loading=false
 async function load() {
@@ -182,7 +183,7 @@ const freeCount=(sv:any)=>sv.gpus.filter((gpu:any)=>rackState(sv,gpu)==='free').
 const freeCards=computed(()=>data.value.servers.reduce((sum:number,sv:any)=>sum+(sv.historical?0:freeCount(sv)),0))
 const gpuId=(name:string,index:number)=>'gpu-'+name+'-'+index
 function slotLabel(sv:any,gpu:any){
-  return sv.server.name+' · GPU '+gpu.gpu_index+' · '+rackLabels[rackState(sv,gpu)]+'，查看卡位详情'
+  return sv.server.name+' · GPU '+gpu.gpu_index+' · '+uiText(rackLabels[rackState(sv,gpu)])+uiText('，查看卡位详情')
 }
 function focusCard(name:string,index:number){
   const target=document.getElementById(gpuId(name,index))
@@ -192,8 +193,8 @@ function focusCard(name:string,index:number){
 
 function procTooltip(proc: any) {
   const user = proc.display_user || proc.user || 'unknown'
-  const job = proc.job_id ? `job #${proc.job_id}` : 'no gpuq job'
-  const pid = proc.pid ? `pid ${proc.pid}` : 'pid unknown'
+  const job = proc.job_id ? uiText('job #{0}', proc.job_id) : uiText('no gpuq job')
+  const pid = proc.pid ? uiText('pid {0}', proc.pid) : uiText('pid unknown')
   const cmd = proc.cmd || proc.process_name || ''
   return `${user} · ${job} · ${pid}${cmd ? ` · ${cmd}` : ''}`
 }
@@ -220,7 +221,7 @@ onUnmounted(() => { alive=false; if (timer) clearInterval(timer) })
 .status-dot.online{background:#25966b;box-shadow:0 0 0 3px rgb(37 150 107 / 11%)}
 .host-meta,.gpu-model,.leases,.no-gpu,.proc-error{font-size:11px;color:var(--mute)}
 .host-meta{margin-top:5px}.no-gpu{padding:7px 0}
-.gpu-row{display:grid;grid-template-columns:24px 50px minmax(16px,1fr) 96px 36px;align-items:center;gap:6px}
+.gpu-row{display:grid;grid-template-columns:24px var(--gpu-status-width,50px) minmax(16px,1fr) 96px var(--gpu-util-width,36px);align-items:center;gap:6px}
 .column-head{margin:9px 0 2px;color:var(--mute);font-size:10px}
 .column-head .memory-heading{grid-column:3 / 5}.column-head :last-child{text-align:right}
 .gpu-item{padding:7px 0;border-bottom:1px dashed var(--line);scroll-margin:18px}

@@ -1,18 +1,19 @@
 <template>
   <section class="audit">
-    <p v-if="records.some(r=>r.evaluation_audit?.basis==='external_execution')">外部调度器发布的分支进度，可点作业编号核对提交回执。</p>
-    <p v-if="reference">按每个训练目录最新已保存的 checkpoint 核对；项目可声明指定 step 或全部已保存 checkpoint。</p>
-    <p v-if="items.length">{{ items.length }} 项核对 · {{ missing.length }} 项待处理
-      <label><input v-model="showAll" type="checkbox"> 显示全部</label></p>
-    <p v-else>此实验尚未声明下游评测或提供 checkpoint 记录。</p>
-    <div v-if="items.length" class="audit-scroll"><table><thead><tr><th>训练设置</th><th>评测任务</th><th>Checkpoint / 输入</th><th>状态</th><th>提交方 / 作业</th></tr></thead>
+    <p v-if="records.some(r=>r.evaluation_audit?.basis==='external_execution')">{{ uiText('外部调度器发布的分支进度，可点作业编号核对提交回执。') }}</p>
+    <p v-if="reference">{{ uiText('按每个训练目录最新已保存的 checkpoint 核对；项目可声明指定 step 或全部已保存 checkpoint。') }}</p>
+    <p v-if="items.length">{{ items.length }} {{ uiText('项核对 ·') }} {{ missing.length }} {{ uiText('项待处理') }}
+      <label><input v-model="showAll" type="checkbox"> {{ uiText('显示全部') }}</label></p>
+    <p v-else>{{ uiText('此实验尚未声明下游评测或提供 checkpoint 记录。') }}</p>
+    <div v-if="items.length" class="audit-scroll"><table><thead><tr><th>{{ uiText('训练设置') }}</th><th>{{ uiText('评测任务') }}</th><th>{{ uiText('Checkpoint / 输入') }}</th><th>{{ uiText('状态') }}</th><th>{{ uiText('提交方 / 作业') }}</th></tr></thead>
       <tbody><tr v-for="(item,i) in (showAll?items:missing)" :key="i"><td>{{ item.setting }}<small v-if="item.config">{{ item.config }}</small><small v-if="item.training">{{ item.training }}</small></td><td>{{ item.task }}</td>
-      <td>{{ item.step!=null?'step '+item.step:Object.values(item.inputs||{}).join('、')||'—' }}</td><td>{{ names[item.status] || label(item.status) }}</td>
+      <td>{{ item.step!=null?'step '+item.step:Object.values(item.inputs||{}).join('、')||'—' }}</td><td>{{ names[item.status] ? uiText(names[item.status]) : label(item.status) }}</td>
       <td>{{ item.owner }} <router-link v-if="item.job_id" :to="'/jobs/'+item.job_id">#{{ item.job_id }}</router-link>
-      <button v-if="item.status==='ready_manual'" @click="$emit('release',item.run,item.stage_id)">补此评测</button></td></tr></tbody></table></div>
+      <button v-if="item.status==='ready_manual'" @click="$emit('release',item.run,item.stage_id)">{{ uiText('补此评测') }}</button></td></tr></tbody></table></div>
   </section>
 </template>
 <script setup lang="ts">
+import {uiText} from '@/stores/i18n'
 import {computed,ref} from 'vue'
 const props=defineProps<{records:any[];label:(s:string)=>string}>()
 defineEmits<{release:[run:number,stage:number]}>()

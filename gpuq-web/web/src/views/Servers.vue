@@ -2,12 +2,12 @@
   <div class="servers-page">
     <div class="page-header">
       <div>
-        <div class="eyebrow">Compute Fleet</div>
-        <h2>服务器</h2>
-        <span class="page-subtitle">管理服务器、SSH 连接和 GPU 探测。</span>
+        <div class="eyebrow">{{ uiText('Compute Fleet') }}</div>
+        <h2>{{ uiText('服务器') }}</h2>
+        <span class="page-subtitle">{{ uiText('管理服务器、SSH 连接和 GPU 探测。') }}</span>
       </div>
       <el-button class="add-btn" type="primary" @click="handleAdd">
-        <el-icon style="margin-right:4px"><Plus /></el-icon> Add Server
+        <el-icon style="margin-right:4px"><Plus /></el-icon> {{ uiText('Add Server') }}
       </el-button>
     </div>
 
@@ -19,13 +19,13 @@
             <strong>{{ row.name }}</strong>
           </div>
           <el-tag :type="row.auth_type === 'key' ? 'success' : 'warning'" size="small" effect="plain">
-            {{ row.auth_type }}
+            {{ uiText(row.auth_type) }}
           </el-tag>
           <el-tag v-if="row.jump_host" type="info" size="small" effect="plain">
-            via jump
+            {{ uiText('via jump') }}
           </el-tag>
           <el-tag :type="row.schedule_enabled ? 'success' : 'info'" size="small" effect="plain">
-            {{ row.schedule_enabled ? 'schedulable' : 'disabled' }}
+            {{ row.schedule_enabled ? uiText('schedulable') : uiText('disabled') }}
           </el-tag>
         </div>
         <code class="host-code">{{ row.username }}@{{ row.host }}:{{ row.port }}</code>
@@ -38,8 +38,8 @@
             <span class="meta-value">{{ row.gpu_count || '-' }}</span>
           </div>
           <div class="meta-block">
-            <span class="meta-label">Status</span>
-            <span class="meta-value">{{ row.status }}</span>
+            <span class="meta-label">{{ uiText('Status') }}</span>
+            <span class="meta-value">{{ uiText(row.status) }}</span>
           </div>
           <div class="meta-block conda-block">
             <span class="meta-label">Conda</span>
@@ -47,16 +47,16 @@
           </div>
         </div>
         <div class="server-actions">
-          <el-button size="small" text type="primary" @click="handleTest(row)"><el-icon><Connection /></el-icon>Test</el-button>
+          <el-button size="small" text type="primary" @click="handleTest(row)"><el-icon><Connection /></el-icon>{{ uiText('Test') }}</el-button>
           <el-button size="small" text type="success" @click="handleGpu(row)"><el-icon><DataLine /></el-icon>GPU</el-button>
-          <el-button size="small" text @click="handleEdit(row)"><el-icon><Edit /></el-icon>Edit</el-button>
-          <el-button size="small" text type="danger" @click="handleDelete(row)"><el-icon><Delete /></el-icon>Del</el-button>
+          <el-button size="small" text @click="handleEdit(row)"><el-icon><Edit /></el-icon>{{ uiText('Edit') }}</el-button>
+          <el-button size="small" text type="danger" @click="handleDelete(row)"><el-icon><Delete /></el-icon>{{ uiText('Del') }}</el-button>
         </div>
       </div>
     </div>
 
     <!-- GPU dialog -->
-    <el-dialog v-model="showGpu" :title="`GPU Status: ${gpuServer?.name}`" width="520px" class="gpu-dialog">
+    <el-dialog v-model="showGpu" :title="uiText('GPU Status: {0}', gpuServer?.name)" width="520px" class="gpu-dialog">
       <div v-if="gpuLoading" v-loading="true" style="height: 100px"></div>
       <div v-else>
         <div v-for="g in gpuData" :key="g.gpu_index" class="gpu-card-dialog">
@@ -83,78 +83,79 @@
             </el-tooltip>
           </div>
         </div>
-        <el-empty v-if="gpuData.length === 0" description="No GPU data" />
+        <el-empty v-if="gpuData.length === 0" :description="uiText('No GPU data')" />
       </div>
     </el-dialog>
 
     <!-- Add/Edit dialog -->
-    <el-dialog v-model="showAdd" :title="editing ? 'Edit Server' : 'Add Server'" width="620px">
+    <el-dialog v-model="showAdd" :title="editing ? uiText('Edit Server') : uiText('Add Server')" width="620px">
       <el-form :model="form" label-width="100px">
-        <el-form-item label="Name" required>
-          <el-input v-model="form.name" placeholder="e.g. gpu-server-1" />
+        <el-form-item :label="uiText('Name')" required>
+          <el-input v-model="form.name" :placeholder="uiText('e.g. gpu-server-1')" />
         </el-form-item>
-        <el-form-item label="Host" required>
-          <el-input v-model="form.host" placeholder="e.g. 192.168.1.100" />
+        <el-form-item :label="uiText('Host')" required>
+          <el-input v-model="form.host" :placeholder="uiText('e.g. 192.168.1.100')" />
         </el-form-item>
-        <el-form-item label="Port">
+        <el-form-item :label="uiText('Port')">
           <el-input-number v-model="form.port" :min="1" :max="65535" />
         </el-form-item>
-        <el-form-item label="Username" required>
-          <el-input v-model="form.username" placeholder="e.g. root" />
+        <el-form-item :label="uiText('Username')" required>
+          <el-input v-model="form.username" :placeholder="uiText('e.g. root')" />
         </el-form-item>
-        <el-form-item label="Auth Type">
+        <el-form-item :label="uiText('Auth Type')">
           <el-radio-group v-model="form.auth_type">
-            <el-radio value="key">SSH Key</el-radio>
-            <el-radio value="password">Password</el-radio>
+            <el-radio value="key">{{ uiText('SSH Key') }}</el-radio>
+            <el-radio value="password">{{ uiText('Password') }}</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="Password" v-if="form.auth_type === 'password'">
+        <el-form-item :label="uiText('Password')" v-if="form.auth_type === 'password'">
           <el-input v-model="form.password" type="password" show-password />
         </el-form-item>
-        <el-divider content-position="left">Jump Host</el-divider>
-        <el-form-item label="Jump Host">
-          <el-input v-model="form.jump_host" placeholder="empty for direct SSH" />
+        <el-divider content-position="left">{{ uiText('Jump Host') }}</el-divider>
+        <el-form-item :label="uiText('Jump Host')">
+          <el-input v-model="form.jump_host" :placeholder="uiText('empty for direct SSH')" />
         </el-form-item>
-        <el-form-item label="Jump Port" v-if="form.jump_host">
+        <el-form-item :label="uiText('Jump Port')" v-if="form.jump_host">
           <el-input-number v-model="form.jump_port" :min="1" :max="65535" />
         </el-form-item>
-        <el-form-item label="Jump User" v-if="form.jump_host">
-          <el-input v-model="form.jump_username" placeholder="defaults to server username" />
+        <el-form-item :label="uiText('Jump User')" v-if="form.jump_host">
+          <el-input v-model="form.jump_username" :placeholder="uiText('defaults to server username')" />
         </el-form-item>
-        <el-form-item label="Jump Auth" v-if="form.jump_host">
+        <el-form-item :label="uiText('Jump Auth')" v-if="form.jump_host">
           <el-radio-group v-model="form.jump_auth_type">
-            <el-radio value="key">SSH Key</el-radio>
-            <el-radio value="password">Password</el-radio>
+            <el-radio value="key">{{ uiText('SSH Key') }}</el-radio>
+            <el-radio value="password">{{ uiText('Password') }}</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="Jump Pass" v-if="form.jump_host && form.jump_auth_type === 'password'">
+        <el-form-item :label="uiText('Jump Pass')" v-if="form.jump_host && form.jump_auth_type === 'password'">
           <el-input v-model="form.jump_password" type="password" show-password />
         </el-form-item>
-        <el-form-item label="Conda Path">
-          <el-input v-model="form.conda_path" placeholder="e.g. /opt/conda" />
+        <el-form-item :label="uiText('Conda Path')">
+          <el-input v-model="form.conda_path" :placeholder="uiText('e.g. /opt/conda')" />
         </el-form-item>
-        <el-form-item label="Scheduling">
-          <el-switch v-model="form.schedule_enabled" active-text="Enabled" inactive-text="Disabled" />
+        <el-form-item :label="uiText('Scheduling')">
+          <el-switch v-model="form.schedule_enabled" :active-text="uiText('Enabled')" :inactive-text="uiText('Disabled')" />
         </el-form-item>
-        <el-form-item label="Labels">
+        <el-form-item :label="uiText('Labels')">
           <el-input v-model="form.labels" placeholder="a100,high-memory,preferred" />
         </el-form-item>
-        <el-form-item label="Pack directory">
-          <el-input v-model="form.shared_pack_dir" placeholder="server-visible shared archive path" />
+        <el-form-item :label="uiText('Pack directory')">
+          <el-input v-model="form.shared_pack_dir" :placeholder="uiText('server-visible shared archive path')" />
         </el-form-item>
-        <el-form-item label="Path mappings">
+        <el-form-item :label="uiText('Path mappings')">
           <el-input v-model="form.path_mappings" type="textarea" :rows="3" placeholder='{"/shared/projects":"/data/projects"}' />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showAdd = false">Cancel</el-button>
-        <el-button type="primary" @click="handleSave" :loading="saving">Save</el-button>
+        <el-button @click="showAdd = false">{{ uiText('Cancel') }}</el-button>
+        <el-button type="primary" @click="handleSave" :loading="saving">{{ uiText('Save') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import {uiText} from '@/stores/i18n'
 import { ref, onMounted } from 'vue'
 import { fetchServers, addServer, updateServer, deleteServer, testConnection, fetchServerGpu } from '@/stores/api'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -206,11 +207,11 @@ async function handleSave() {
     if (editing.value) {
       const res = await updateServer(editing.value.id, form.value)
       serverId = res.data.id
-      ElMessage.success('Server updated')
+      ElMessage.success(uiText('Server updated'))
     } else {
       const res = await addServer(form.value)
       serverId = res.data.id
-      ElMessage.success('Server added')
+      ElMessage.success(uiText('Server added'))
     }
     showAdd.value = false
     editing.value = null
@@ -224,7 +225,7 @@ async function handleSave() {
       }
     } catch {}
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.error || 'Save failed')
+    ElMessage.error(e.response?.data?.error || uiText('Save failed'))
   } finally {
     saving.value = false
   }
@@ -244,9 +245,9 @@ function handleEdit(row: any) {
 
 async function handleDelete(row: any) {
   try {
-    await ElMessageBox.confirm(`Delete server "${row.name}"?`, 'Confirm')
+    await ElMessageBox.confirm(uiText('Delete server "{0}"?', row.name), uiText('Confirm'))
     await deleteServer(row.id)
-    ElMessage.success('Deleted')
+    ElMessage.success(uiText('Deleted'))
     load()
   } catch {}
 }
@@ -255,7 +256,7 @@ async function handleTest(row: any) {
   try {
     const res = await testConnection(row.id)
     if (res.data.ok) {
-      ElMessage.success(res.data.message)
+      ElMessage.success(uiText(res.data.message))
       try {
         const gpuRes = await fetchServerGpu(row.id)
         if (Array.isArray(gpuRes.data) && gpuRes.data.length > 0) {
@@ -268,7 +269,7 @@ async function handleTest(row: any) {
     }
     load()
   } catch (e: any) {
-    ElMessage.error('Test failed')
+    ElMessage.error(uiText('Test failed'))
   }
 }
 
@@ -281,7 +282,7 @@ async function handleGpu(row: any) {
     gpuData.value = res.data
   } catch (e: any) {
     gpuData.value = []
-    ElMessage.error(e.response?.data?.error || 'Failed to fetch GPU info')
+    ElMessage.error(e.response?.data?.error || uiText('Failed to fetch GPU info'))
   } finally {
     gpuLoading.value = false
   }
