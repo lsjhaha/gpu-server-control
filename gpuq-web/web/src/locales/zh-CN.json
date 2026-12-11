@@ -66,6 +66,7 @@
   "Failed to fetch GPU info": "读取 GPU 信息失败",
   "Failed to list envs": "读取环境列表失败",
   "Finished": "结束时间",
+  "Free GPUs: {0} across eligible hosts, {1} on the largest available host. This job needs {2} on one host.": "允许的主机共有 {0} 张空闲卡，单机最多空闲 {1} 张。这项作业需要同机 {2} 张卡。",
   "GPU Activity": "GPU 活动",
   "GPU Status: {0}": "GPU 状态 · {0}",
   "GPU count": "GPU 数量",

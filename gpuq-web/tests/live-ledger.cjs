@@ -17,7 +17,7 @@ async function main(){
   const a=await post('runs',{...plan,matrix:{dataset:['north'],method:['A']}})
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox']})
   try{
-    const page=await browser.newPage(),errors=[]
+    const page=await browser.newPage({locale:'zh-CN'}),errors=[]
     page.on('pageerror',e=>errors.push(String(e)))
     await page.goto(base+'/#/experiments?project='+project+'&protocol='+protocol)
     const grid=page.locator('.progress-grid table'),sel=page.locator('.filters select').nth(1)

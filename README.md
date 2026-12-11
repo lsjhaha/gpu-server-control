@@ -1,214 +1,41 @@
-# GPUQ
+# GPUQ — a job queue for shared GPU servers
 
-**English** · [简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md) · [Download v0.3.0](https://github.com/lsjhaha/gpuq/releases/tag/v0.3.0)
 
-GPUQ schedules experiments across Linux GPU servers. Choose the hosts a job can use, follow training and evaluation in the browser, and compare results in TensorBoard. For Windows users, the repository also includes the GPU Server Control desktop client.
+Give a job a GPU count and a list of hosts it can run on. GPUQ watches those hosts and starts the job when one has the cards it needs. The web interface shows who is using each GPU, which training runs still need evaluation, and how their results compare in TensorBoard.
 
-![GPUQ Web showing free cards, memory use and processes on three simulated servers](gpuq-web/docs/images/fleet-en.png)
+| Edition | Download | Guide |
+| --- | --- | --- |
+| **GPUQ Web** (Linux / WSL2) | [Web archive with prebuilt frontend](https://github.com/lsjhaha/gpuq/releases/download/v0.3.0/gpuq-web-v0.3.0.tar.gz) | [Local setup](gpuq-web/README.md#local-setup) · [Connect SSH servers](gpuq-web/README.md#connect-your-servers) |
+| **GPU Server Control** (Windows desktop) | [Portable EXE](https://github.com/lsjhaha/gpuq/releases/download/v0.3.0/GPU_Server_Control.exe) | [Server setup, queues and environment migration](docs/windows.md) |
 
-| Choose an interface | Start here |
-| --- | --- |
-| **GPUQ Web** · Linux or WSL2 | [Run the three-server sandbox](gpuq-web/README.md#run-the-sandbox) |
-| **Windows desktop** | [Run the desktop app from source](#quick-start) or [build a portable executable](#portable-windows-build) |
+## GPUs and the job queue
 
-## GPUQ Web for Linux
+![Three hosts in the fleet view, with two processes sharing GPU 0 on atlas-01](gpuq-web/docs/images/fleet-en.png)
 
-Give GPUQ a list of eligible hosts, a GPU count and an experiment command. It finds the cards on one host and records where each stage ran. Open the progress matrix to follow training and evaluation, then compare their metrics in the embedded TensorBoard.
+Open a GPU to see the PID and memory use of each process. On GPU 0 of `atlas-01`, the green chip links to a GPUQ job. The gray chip belongs to another user sharing the card.
 
-![TensorBoard showing training loss and evaluation RMSE for three learning rates](gpuq-web/docs/images/curves-en.png)
+![Queue diagnostics for an eight-GPU job with three free cards on its only eligible host](gpuq-web/docs/images/queue-en.png)
 
-Each line is a learning rate. At step 59 the fastest-converging run in this sandbox example (`lr=0.14`) has a held-out RMSE of 0.0082.
+Why is `train-8gpu` still queued? It needs eight GPUs together and allows only `atlas-01`, which has three free. If the job can run elsewhere, list those hosts in its manifest. The scheduler checks each eligible host for a fit.
 
-[Follow a two-seed experiment](gpuq-web/README.md#follow-a-run-from-training-to-evaluation) · [See the TensorBoard curves](gpuq-web/README.md#compare-learning-rates-in-tensorboard) · [Connect your servers](gpuq-web/README.md#connect-your-servers)
+## Training and evaluation
 
-## Windows desktop
+![A matrix with a row for each seed and a selected evaluation cell showing its checkpoint input](gpuq-web/docs/images/matrix-en.png)
 
-GPU Server Control has three tabs. **GPU Monitor** shows utilization and memory on each host. **Conda Migration** packs and restores environments through shared storage. **Queue Runner** installs the bundled runner, submits jobs and displays their logs.
+Each row is one seed. Open an evaluation cell to see which training checkpoint it reads. Matrices can also use datasets, methods or the setting names from your project. Mark an evaluation as manual to leave it for later. It appears in the evaluation audit when its inputs are ready. [Manifest preview and evaluation examples](gpuq-web/README.md#experiment-manifests)
 
-[GPU Monitor screenshot](assets/en1.png) · [Conda Migration screenshot](assets/en2.png) · [Queue Runner screenshot](assets/en3.png)
+## TensorBoard
 
-## Requirements
+![Training loss and held-out RMSE for three learning rates, with consistent colors across both TensorBoard charts](gpuq-web/docs/images/curves-en.png)
 
-For running from source on Windows:
+Training loss is on the left. On the right, each point is the held-out RMSE measured from a saved checkpoint. Both plots use training steps on the horizontal axis. At step 59 the run with learning rate 0.14 reaches 0.0082 RMSE, compared with 0.3577 at 0.04. The included CPU example reproduces these curves. [Reproduce the comparison](gpuq-web/README.md#tensorboard)
 
-- Python 3.10+
-- Tkinter
-- `paramiko`
+## Environments and CLI
 
-Install dependencies:
-
-```powershell
-pip install -r requirements.txt
-```
-
-For remote Linux servers:
-
-- `bash`
-- `tar`
-- `base64`
-- NVIDIA driver and `nvidia-smi`
-- a working conda/miniconda installation for migration
-- `screen` if you use Queue Runner daemon jobs
-
-## Quick Start
-
-Create your server config:
-
-```powershell
-copy servers.example.json servers.json
-notepad servers.json
-```
-
-Run from source:
-
-```powershell
-python gpu_server_tool.py
-```
-
-Or use the launcher:
-
-```powershell
-run_gpu_server_tool.bat
-```
-
-## Portable Windows Build
-
-Build a standalone executable:
-
-```powershell
-build_exe.bat
-```
-
-Output:
-
-```text
-dist/GPU_Server_Control.exe
-```
-
-Keep `servers.json` next to the executable.
-
-## Server Configuration
-
-`servers.json` is an array of server objects:
-
-```json
-[
-  {
-    "alias": "gpu-01",
-    "hostname": "192.168.1.101",
-    "user": "your_user"
-  },
-  {
-    "alias": "gpu-02",
-    "hostname": "example.host.name",
-    "user": "root",
-    "port": 32761
-  },
-  {
-    "alias": "gpu-03",
-    "hostname": "192.168.1.103",
-    "user": "your_user",
-    "password": "optional_password"
-  }
-]
-```
-
-Fields:
-
-- `alias`: unique display name
-- `hostname`: IP or domain
-- `user`: SSH username
-- `port`: optional, default `22`
-- `password`: optional, blank means key-based login
-
-Default SSH key path:
-
-```text
-%USERPROFILE%\.ssh\id_ed25519
-```
-
-## Conda Migration
-
-The app performs the following flow:
-
-```text
-1. SSH to the source server
-2. Check the source env directory
-3. Ensure conda-pack is available
-4. Pack the env to a shared directory
-5. SSH to the target server
-6. Resolve shared-path differences if needed
-7. Unpack into the target conda envs directory
-8. Run conda-unpack
-```
-
-It supports cases where the same shared storage is mounted under different paths on different servers.
-
-## Queue Runner
-
-The `Queue Runner` tab wraps the bundled `queue_runner/gpuq` scheduler.
-
-Typical workflow:
-
-```text
-1. Select a server
-2. Choose a writable remote gpuq directory
-3. Click Install/Sync
-4. Add jobs from the GUI
-5. Start the daemon
-6. Refresh status or inspect logs
-```
-
-The runner writes its state under the remote `gpuq` directory. A per-user path such as `/home/<user>/.gpuq-runner` works on clusters with read-only shared storage.
-
-## Troubleshooting
-
-### `servers.json format error`
-
-Do not leave a trailing comma after the last item in JSON.
-
-### `Cannot find conda executable`
-
-Enter the Conda installation root, the directory containing `bin/`.
-
-Example:
-
-```text
-/data/user/miniconda3
-```
-
-### `Archive is not visible on target server`
-
-Common causes:
-
-- source and target do not actually share the same storage
-- the mount path differs across servers
-- the target user cannot read the archive
-
-### Queue Runner fails with permission errors
-
-The configured remote `gpuq` directory is not writable by the remote user.
-
-Use a writable path such as:
-
-```text
-/home/<user>/.gpuq-runner
-```
-
-## Development
-
-Syntax check:
-
-```powershell
-python -m py_compile gpu_server_tool.py
-```
-
-Build executable:
-
-```powershell
-build_exe.bat
-```
+- To move a Conda environment, choose its source host, target host and name. Enter modules to import on the target as a final check. [Migration screen](gpuq-web/README.md#conda-environments)
+- Use `gpuq-web plan` to preview a manifest and `gpuq-web progress` to check a run from the terminal. Agents can discover the experiment conventions and commands from a running instance. [CLI and agents](gpuq-web/README.md#cli-and-agents)
 
 ## License
 
-The new GPUQ Web component is [MIT licensed](gpuq-web/LICENSE). The original Windows desktop and queue runner have no declared license.
+GPUQ Web uses the [MIT license](gpuq-web/LICENSE). The [desktop guide](docs/windows.md#license) covers the license status of the original Windows app and queue runner.
