@@ -1,13 +1,14 @@
 <template>
   <section ref="panel" class="board-panel" :class="{expanded}">
-    <Teleport to="#board-controls" :disabled="expanded"><div class="board-tools"><label><span class="sr-only">界面语言</span>
+    <Teleport to="#board-controls" :disabled="expanded"><div class="board-tools"><label v-if="expanded"><span class="sr-only">{{ uiText('界面语言') }}</span>
       <select v-model="language"><option value="zh">简体中文</option><option value="en">English</option></select>
-    </label><button class="mobile-runs" :aria-pressed="showRuns" @click="showRuns=!showRuns">{{ showRuns?'收起运行列表':'显示运行列表' }}</button><button ref="expandButton" @click="expanded=!expanded">{{ expanded?'恢复布局':'展开视图' }}</button></div>
+    </label><button class="mobile-runs" :aria-pressed="showRuns" @click="showRuns=!showRuns">{{ showRuns?uiText('收起运行列表'):uiText('显示运行列表') }}</button><button ref="expandButton" @click="expanded=!expanded">{{ expanded?uiText('恢复布局'):uiText('展开视图') }}</button></div>
     </Teleport>
-    <iframe ref="frame" :src="src" title="TensorBoard 实验可视化" class="native-board" allowfullscreen @load="setup"></iframe>
+    <iframe ref="frame" :src="src" :title="uiText('TensorBoard 实验可视化')" class="native-board" allowfullscreen @load="setup"></iframe>
   </section>
 </template>
 <script setup lang="ts">
+import {uiText,language} from '@/stores/i18n'
 import {onBeforeUnmount,ref,watch} from 'vue'
 import {boardLocale} from './boardLocale'
 // TensorBoard reads its persisted settings when the iframe boots.
@@ -20,14 +21,8 @@ try {
 } catch {}
 defineProps<{src:string}>()
 const frame=ref<HTMLIFrameElement>(),expandButton=ref<HTMLButtonElement>(),expanded=ref(false),showRuns=ref(false)
-let initial='zh'
-try{if(localStorage.getItem('gpuq.v2.board-language')==='en')initial='en'}catch{}
-const language=ref(initial)
 let locale:ReturnType<typeof boardLocale>|undefined
-watch(language,v=>{
-  try{localStorage.setItem('gpuq.v2.board-language',v)}catch{}
-  locale?.setLanguage(v==='zh')
-})
+watch(language, value => locale?.setLanguage(value === 'zh'))
 let inspector:MutationObserver|undefined,doc:Document|undefined
 watch(showRuns,v=>doc?.documentElement.classList.toggle('gpuq-show-runs',v))
 function escape(e:KeyboardEvent){if(expanded.value && e.key==='Escape'){expanded.value=false;expandButton.value?.focus()}}
@@ -51,7 +46,11 @@ function setup(){
     app-header .mat-mdc-form-field-infix{padding:0!important;min-height:28px!important}
     app-header .mat-mdc-text-field-wrapper,app-header .mat-mdc-form-field-flex{height:28px!important}
     app-header .mat-mdc-floating-label{top:14px!important}
+    metrics-pinned-view-component:has(.empty-message){display:none}
     metrics-card-grid-component .card-grid>.card-space:only-child{grid-column:1/-1}
+    @media(min-width:960px){
+      metrics-pinned-view-component .card-grid:has(>.card-space:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+    }
     html[lang="zh-CN"] .scalars-step-selector>span.indent{display:block;margin-inline:0;padding-inline:28px;white-space:nowrap}
     @media(max-width:720px){
       html:not(.gpuq-show-runs) tb-dashboard-layout>nav.sidebar{display:none}

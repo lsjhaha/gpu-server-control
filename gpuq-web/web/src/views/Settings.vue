@@ -2,78 +2,78 @@
   <div class="settings-page">
     <div class="page-title">
       <div>
-        <div class="eyebrow">Control Panel</div>
-        <h2>设置</h2>
-        <span class="page-subtitle">通知和全局 GPU 启动策略都放在这里。</span>
+        <div class="eyebrow">{{ uiText('Control Panel') }}</div>
+        <h2>{{ uiText('设置') }}</h2>
+        <span class="page-subtitle">{{ uiText('通知和全局 GPU 启动策略都放在这里。') }}</span>
       </div>
     </div>
 
     <el-card class="settings-card">
-      <template #header>Global GPU Admission</template>
+      <template #header>{{ uiText('Global GPU Admission') }}</template>
       <div class="policy-hint">
-        这里控制 queued job 何时可以启动。Start Now 也默认读取这组阈值；单个任务里旧的阈值字段只保留作兼容，不再作为主要控制面。
+        {{ uiText('这里控制 queued job 何时可以启动。Start Now 也默认读取这组阈值；单个任务里旧的阈值字段只保留作兼容，不再作为主要控制面。') }}
       </div>
       <el-form :model="form" label-width="180px">
-        <el-form-item label="Ignore GPUQ lock">
+        <el-form-item :label="uiText('Ignore GPUQ lock')">
           <el-switch
             v-model="form.admission_force_overlap"
-            active-text="允许和已有 gpuq job 重叠"
-            inactive-text="尊重任务占卡锁"
+            :active-text="uiText('允许和已有 gpuq job 重叠')"
+            :inactive-text="uiText('尊重任务占卡锁')"
           />
         </el-form-item>
-        <el-form-item label="调度策略"><el-select v-model="form.scheduler_mode"><el-option value="normal" label="Normal"/><el-option value="aggressive" label="Aggressive · 快速交接"/></el-select></el-form-item>
-        <el-form-item label="Admission mode">
+        <el-form-item :label="uiText('调度策略')"><el-select v-model="form.scheduler_mode"><el-option value="normal" :label="uiText('Normal')"/><el-option value="aggressive" :label="uiText('Aggressive · 快速交接')"/></el-select></el-form-item>
+        <el-form-item :label="uiText('Admission mode')">
           <el-switch
             v-model="form.admission_ignore_gpu_util"
-            active-text="只看显存"
-            inactive-text="显存 + 利用率"
+            :active-text="uiText('只看显存')"
+            :inactive-text="uiText('显存 + 利用率')"
           />
         </el-form-item>
-        <el-form-item label="Max GPU util %">
+        <el-form-item :label="uiText('Max GPU util %')">
           <el-input-number v-model="form.admission_idle_util_threshold" :min="0" :max="100" :disabled="form.admission_ignore_gpu_util" />
         </el-form-item>
-        <el-form-item label="Max GPU mem MB">
+        <el-form-item :label="uiText('Max GPU mem MB')">
           <el-input-number v-model="form.admission_idle_mem_threshold_mb" :min="0" :max="100000" :step="500" />
         </el-form-item>
-        <el-form-item label="Idle streak">
+        <el-form-item :label="uiText('Idle streak')">
           <el-input-number v-model="form.admission_idle_streak_required" :min="1" :max="20" />
         </el-form-item>
       </el-form>
     </el-card>
 
     <el-card class="settings-card">
-      <template #header>Queue &amp; I/O Concurrency</template>
+      <template #header>{{ uiText('Queue & I/O Concurrency') }}</template>
       <div class="policy-hint">
-        可按队列或共享数据资源限制同时运行数。留空表示无限制；例如 <code>{"den-infer": 8}</code>。
+        {{ uiText('可按队列或共享数据资源限制同时运行数。留空表示无限制；例如') }} <code>{"den-infer": 8}</code>。
       </div>
       <el-form label-width="180px">
-        <el-form-item label="Queue limits (JSON)">
+        <el-form-item :label="uiText('Queue limits (JSON)')">
           <el-input v-model="queueLimitsText" type="textarea" :rows="3" placeholder='{"default": 16}' />
         </el-form-item>
-        <el-form-item label="I/O limits (JSON)">
+        <el-form-item :label="uiText('I/O limits (JSON)')">
           <el-input v-model="ioLimitsText" type="textarea" :rows="3" placeholder='{"den-dataset": 8}' />
         </el-form-item>
       </el-form>
     </el-card>
 
     <el-card class="settings-card">
-      <template #header>DingTalk Notification</template>
+      <template #header>{{ uiText('DingTalk Notification') }}</template>
       <el-form :model="form" label-width="140px">
-        <el-form-item label="Webhook URL">
+        <el-form-item :label="uiText('Webhook URL')">
           <el-input v-model="form.dingtalk_webhook" placeholder="https://oapi.dingtalk.com/robot/send?access_token=..." />
         </el-form-item>
-        <el-form-item label="Secret (加签)">
+        <el-form-item :label="uiText('Secret (加签)')">
           <el-input v-model="form.dingtalk_secret" placeholder="SECxxx..." />
         </el-form-item>
-        <el-form-item label="Notify on Complete">
+        <el-form-item :label="uiText('Notify on Complete')">
           <el-switch v-model="form.notify_on_complete" />
         </el-form-item>
-        <el-form-item label="Notify on Failure">
+        <el-form-item :label="uiText('Notify on Failure')">
           <el-switch v-model="form.notify_on_failure" />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="handleSave" :loading="saving">Save</el-button>
-          <el-button @click="handleTest" :loading="testing" :disabled="!form.dingtalk_webhook">Test</el-button>
+          <el-button type="primary" @click="handleSave" :loading="saving">{{ uiText('Save') }}</el-button>
+          <el-button @click="handleTest" :loading="testing" :disabled="!form.dingtalk_webhook">{{ uiText('Test') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -81,6 +81,7 @@
 </template>
 
 <script setup lang="ts">
+import {uiText} from '@/stores/i18n'
 import { ref, onMounted } from 'vue'
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
@@ -118,9 +119,9 @@ async function handleSave() {
       io_resource_limits: JSON.parse(ioLimitsText.value || '{}'),
     }
     await axios.put('/api/settings', payload)
-    ElMessage.success('Settings saved')
+    ElMessage.success(uiText('Settings saved'))
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.error || e.message || 'Save failed')
+    ElMessage.error(e.response?.data?.error || e.message || uiText('Save failed'))
   } finally {
     saving.value = false
   }
@@ -132,12 +133,12 @@ async function handleTest() {
     await axios.put('/api/settings', form.value)
     const res = await axios.post('/api/settings/test-dingtalk')
     if (res.data.ok) {
-      ElMessage.success('Test notification sent!')
+      ElMessage.success(uiText('Test notification sent!'))
     } else {
-      ElMessage.error(res.data.error || 'Send failed')
+      ElMessage.error(res.data.error || uiText('Send failed'))
     }
   } catch (e: any) {
-    ElMessage.error('Test failed: ' + (e.response?.data?.error || e.message))
+    ElMessage.error(uiText('Test failed: ') + (e.response?.data?.error || e.message))
   } finally {
     testing.value = false
   }

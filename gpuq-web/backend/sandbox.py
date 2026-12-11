@@ -27,20 +27,27 @@ def train(seed, rate=0.1):
     points=[(x,2*x+0.4+rng.gauss(0,0.04)) for x in [rng.uniform(-1,1) for _ in range(96)]]
     w,b=rng.uniform(-1,0),0
     curve=[]
+    checkpoints=[]
     for step in range(60):
         residual=[w*x+b-y for x,y in points]
-        curve.append([step,sum(v*v for v in residual)/len(points)])
         w-=rate*2*sum(v*x for v,(x,_) in zip(residual,points))/len(points)
         b-=rate*2*sum(residual)/len(points)
-    return {"weights":[w,b],"metrics":{"loss":curve[-1][1]},"series":{"train/loss":curve}}
+        loss = sum((w*x+b-y)**2 for x,y in points)/len(points)
+        curve.append([step, loss])
+        if step % 5 == 0 or step == 59:
+            checkpoints.append([step, w, b])
+    return {"weights":[w,b],"checkpoints":checkpoints,"metrics":{"loss":curve[-1][1]},"series":{"train/loss":curve}}
 
 
 def evaluate(model):
-    w,b=model["weights"]
-    err=[w*x+b-(2*x+.4) for x in [i/40 for i in range(-40,41)]]
-    score=math.sqrt(sum(x*x for x in err)/len(err))
-    points=model.get("series",{}).get("train/loss",[])
-    return {"metrics":{"eval/RMSE":score},"series":{"eval/RMSE":[[points[-1][0],score]]} if points else {}}
+    points = model.get("series", {}).get("train/loss", [])
+    last_step = points[-1][0] if points else 0
+    checkpoints = model.get("checkpoints") or [[last_step, *model["weights"]]]
+    scores = []
+    for step, w, b in checkpoints:
+        errors = [w*x + b - (2*x + .4) for x in (i/40 for i in range(-40, 41))]
+        scores.append([step, math.sqrt(sum(e*e for e in errors)/len(errors))])
+    return {"metrics":{"eval/RMSE":scores[-1][1]}, "series":{"eval/RMSE":scores}}
 
 
 def write_events(directory, result):
@@ -156,7 +163,7 @@ def seed():
         return
     for name,(_,_,count) in FLEET.items():
         db.session.add(Server(name=name,host=name+".invalid",username="research",gpu_count=count,conda_path="/opt/conda/bin/conda"))
-    resident=Job(name="Vision encoder · 常驻推理",command="python serve_encoder.py",cwd="/workspace",
+    resident=Job(name="vision-encoder-serve",command="python serve_encoder.py",cwd="/workspace",
                  server_name="atlas-01",assigned_server="atlas-01",requested_server="atlas-01",gpus="0,1",assigned_gpus="0,1",
                  status="running",screen_session="sandbox-resident",started_at=dt.datetime.utcnow(),log_path="/workspace/resident.log")
     db.session.add(resident);db.session.flush()
@@ -165,14 +172,14 @@ def seed():
     object_file(resident.log_path).write_text("Encoder ready. Waiting for inference requests.\n")
     for idx,rate in enumerate((.04,.08,.14)):
         model=train(7,rate)
-        plan={"project":"Vision Lab","experiment":f"学习率对照 · {rate}","protocol":"regression-v1","stages":{},"scope":{}}
+        plan={"project":"Vision Lab","experiment":f"lr-{rate}","identity":{"setting":"lr={lr} · seed={seed}"},"protocol":"regression-v1","stages":{"train":{}, "evaluate":{"needs":["train"]}},"scope":{}}
         run=Run(token=f"seed-{idx}",digest=str(idx),plan=plan)
         db.session.add(run);db.session.flush()
         db.session.add(Stage(run_id=run.id,variant=0,name="train",params={"lr":rate,"seed":7},state="completed",
-                             results={"metrics":model["metrics"],"series":model["series"]}))
+                             results={"metrics":{"train/loss":model["metrics"]["loss"]},"series":model["series"]}))
         db.session.add(Stage(run_id=run.id,variant=0,name="evaluate",params={"lr":rate,"seed":7},state="completed",results=evaluate(model)))
     run=Run(token="seed-pending-eval",digest="manual",plan={
-        "project":"Vision Lab","experiment":"学习率对照 · 待补评测","protocol":"regression-v1",
+        "project":"Vision Lab","experiment":"lr-0.09-manual-eval","protocol":"regression-v1",
         "workspace":"/workspace","shared_workspace":True,"scope":{"allowed_servers":list(FLEET)},
         "stages":{"train":{"outputs":{"metrics":"train.json"}},"evaluate":{"command":"gpuq-demo-evaluate {inputs.model} {output_dir}",
         "when":"manual","needs":["train"],"inputs":{"model":"train.metrics"},"resources":{"gpu_count":0},
@@ -182,9 +189,9 @@ def seed():
     model=train(7,.09);object_file(path).write_text(json.dumps(model))
     write_events("/workspace/archive/lr-0.09/tensorboard", model)
     db.session.add(Stage(run_id=run.id,variant=0,name="train",params={"lr":.09,"seed":7},state="completed",
-        artifacts={"metrics":{"server":"cedar-02","path":path}},results={"series":model["series"],"metrics":model["metrics"]}))
+        artifacts={"metrics":{"server":"cedar-02","path":path}},results={"series":model["series"],"metrics":{"train/loss":model["metrics"]["loss"]}}))
     db.session.add(Stage(run_id=run.id,variant=0,name="evaluate",params={"lr":.09,"seed":7},state="manual"))
-    db.session.add(Job(name="多卡训练 · 同机八卡",cwd="/workspace",command="python train.py",server_name="",
+    db.session.add(Job(name="train-8gpu",cwd="/workspace",command="python train.py",server_name="",
                        placement_mode="auto",allowed_servers='["atlas-01"]',gpu_type="A100",gpu_count=8,conda_policy="none"))
     db.session.commit()
     (DATA_DIR/"seeded").touch()

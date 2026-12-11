@@ -1,10 +1,16 @@
 # GPUQ Web
 
-GPUQ Web schedules training and evaluation across SSH-connected Linux GPU servers. A job can specify eligible hosts, GPU type, memory, and how many devices it needs on the same host. Experiment matrices link stages, checkpoints, evaluation scores, and native TensorBoard views. The interface includes Chinese labels and light and dark themes.
+**English** · [简体中文](README.zh-CN.md)
 
-## Try the sandbox
+Queue a training run on a set of Linux servers and let GPUQ pick the host. The dashboard shows which GPUs meet the scheduling rules, which process owns each allocation, and where the job ran.
 
-Use Linux or WSL2, Python 3.10 or 3.11 with venv, Node.js 20 and npm. From the repository root:
+![GPUQ Overview showing available GPUs and the processes sharing GPU 0](docs/images/fleet-en.png)
+
+On `atlas-01`, GPU 0 has two processes. The green chip links to the GPUQ job. The gray chip shows the other user's PID and memory use.
+
+## Run the sandbox
+
+The sandbox simulates three GPU servers and runs a small regression model on the CPU. On Linux or WSL2, install Python 3.10 or 3.11 with venv support, Node.js 20, and npm. From a checkout of this repository, run
 
 ```bash
 cd gpuq-web
@@ -15,44 +21,80 @@ python -m pip install -r backend/requirements.txt
 ./start.sh
 ```
 
-Open **http://127.0.0.1:5182**. The sandbox supplies simulated hosts, demo training commands and a small regression experiment. Open **实验与结果** to explore the matrix and **评测对账** to find missing evaluations. Ctrl+C stops the foreground service.
+Open [localhost:5182](http://127.0.0.1:5182). The dashboard picks English or Simplified Chinese from your browser settings. The language selector beside the theme controls also switches the embedded TensorBoard. GPUQ remembers your choice on this browser.
 
-### Submit your first experiment
-
-In another terminal, from the same directory:
+GPUQ creates the sample runs on the first launch of a sandbox. To try a fresh set after upgrading, run
 
 ```bash
+GPUQ_V2_STATE="$(mktemp -d)" GPUQ_V2_PORT=5183 ./start.sh
+```
+
+Open port 5183 and use the same port for the CLI commands below.
+
+## Follow a run from training to evaluation
+
+In a second terminal, open the same `gpuq-web` directory and run
+
+```bash
+export GPUQ_WEB_API_URL=http://127.0.0.1:5182
 ./scripts/gpuq-web example > experiment.json
 ./scripts/gpuq-web plan experiment.json
 ./scripts/gpuq-web run experiment.json --key demo/learning-rate/v1
 ```
 
-Use the returned run ID with `./scripts/gpuq-web progress RUN_ID` and `./scripts/gpuq-web audit RUN_ID`. To practice selective evaluation, set `stages.evaluate.when` to `manual` before submission. After training, release a ready evaluation with `./scripts/gpuq-web evaluate RUN_ID --stage STAGE_ID`. Standard TensorBoard writers should use `TENSORBOARD_LOG_DIR`.
+The preview lists **two seeds and four stages**. Each seed trains a model and passes its checkpoint to `evaluate`. The submission returns a run `id`. Repeating the same submission with the same key returns the existing run.
 
-Agents can discover the instance at `/.well-known/gpuq.json` or run `./scripts/gpuq-web quickstart`. Run `./scripts/install-agent` to link the CLI and the GPUQ experiment skill into your user directories. Include `~/.local/bin` in PATH. The CLI accepts `--api-url` before the command.
+Open **Experiments**, select **vision / toy-v1**, then **Progress matrix**. Each row is a seed. Select an evaluation cell to see which training output it reads. The number in a training cell comes from the step written with `train/loss`. A check mark appears when the stage completes.
 
-## Connect real servers
+![Two seeds in the learning-rate experiment with their train and evaluate stages and checkpoint input](docs/images/matrix-en.png)
 
-GPUQ Web is a single-operator service. The API acts with the operator's SSH privileges and has no application login. Keep it on the loopback interface. For remote viewing, forward its port through SSH. State is stored under `~/.local/state/gpuq-v2/{sandbox,ssh}`. Use a private directory on local disk for SQLite; set `GPUQ_V2_STATE` to change its parent.
+To hold evaluations for later, set `stages.evaluate.when` to `manual` before submitting under a new key. In **Evaluation audit**, select **Run evaluation** beside a ready stage. The CLI exposes the same operations. Replace the IDs below with the ones from your run and audit.
 
-1. Verify each server's SSH host key and register it in the operator's `~/.ssh/known_hosts`. Set up SSH key or agent authentication. If you enter SSH passwords in the UI, they are stored reversibly in the state database.
-2. Start a separate instance from the activated Python environment. Replace the example hostname with your server and include each jump host in the allowlist when applicable.
+```bash
+./scripts/gpuq-web progress RUN_ID
+./scripts/gpuq-web audit RUN_ID
+./scripts/gpuq-web evaluate RUN_ID --stage STAGE_ID
+```
+
+## Compare learning rates in TensorBoard
+
+Select **Vision Lab / regression-v1** in **Experiments** and open **TensorBoard**. The sandbox includes three completed runs at learning rates 0.04, 0.08 and 0.14, all using seed 7. Training logs loss over 60 updates. Evaluation loads the saved weights at 13 steps and measures RMSE on a separate grid of inputs.
+
+![Native TensorBoard comparing training loss and evaluation RMSE over training steps for the demo learning rates](docs/images/curves-en.png)
+
+Select **Expand view** and pin the `train/loss` and `eval/RMSE` cards to put them side by side on a wide screen. For the comparison shown here, filter runs with `^lr=`, set smoothing to zero, and choose `^(lr=[0-9.]+)` in the run color menu’s regex editor. This gives each learning rate the same color in both charts. The horizontal axis is the training step. Compare how quickly each curve falls, then hover at step 59 to read the final values.
+
+At step 59 the raw RMSE is **0.3577** for learning rate 0.04, **0.0735** for 0.08 and **0.0082** for 0.14. The **Value** column shows the unsmoothed metric.
+
+For your own project, use the standard TensorBoard writer in both training and evaluation. Write to `TENSORBOARD_LOG_DIR` and close the writer when the stage ends. Use your project's setting names, metric tags and checkpoint paths in the manifest.
+
+## Connect your servers
+
+GPUQ Web runs on loopback for one operator. The API uses that operator's SSH credentials and has no application login. Use an SSH tunnel to view a remote instance.
+
+1. Verify the SSH host keys and add them to `~/.ssh/known_hosts`. Configure SSH keys or an SSH agent. Passwords entered in the UI are stored reversibly in the state database.
+2. In the activated Python environment, start SSH mode on its own port. Replace these example hosts with yours. Include any jump hosts in the allowlist.
 
    ```bash
-   GPUQ_V2_MODE=ssh GPUQ_V2_PORT=5184 GPUQ_V2_SSH_HOSTS=gpu-a.example.org:22 ./start.sh
+   GPUQ_V2_MODE=ssh GPUQ_V2_PORT=5184 \
+     GPUQ_V2_SSH_HOSTS=gpu-a.example.org:22,gpu-b.example.org:22 ./start.sh
    ```
 
-3. Open the new port, add the machine under **服务器**, and check its connection. The remote Linux host needs Bash, GNU screen and NVIDIA drivers with `nvidia-smi` for GPU jobs. Configure shared storage paths and Conda on hosts used for environment migration.
-4. Point clients at this instance with `export GPUQ_V2_URL=http://127.0.0.1:5184`. Replace the sandbox example's commands, workspace, eligible hosts and checkpoint path with project values, then preview the plan. Use `gpuq-web queue` to inspect placement constraints.
+3. Open **Servers**, add a host and select **Test**. GPU jobs require Bash, GNU screen and `nvidia-smi` on the remote host. Environment migration also needs Conda and a shared archive directory.
+4. Set `GPUQ_WEB_API_URL=http://127.0.0.1:5184` in the client shell. Set the manifest's workspace, eligible servers, commands and checkpoint outputs, then preview it with `plan`. Use `./scripts/gpuq-web queue` to inspect a waiting job.
 
-## Tests
+Sandbox and SSH state live under `~/.local/state/gpuq-v2/{sandbox,ssh}`. Set `GPUQ_V2_STATE` to use another private directory on local disk.
 
-With dependencies installed and the Python environment active, run:
+## CLI and agents
+
+`./scripts/gpuq-web quickstart` describes the running instance. Agents can also read `/.well-known/gpuq.json`. Run `./scripts/install-agent` to install the CLI link and experiment skill for your user, then add `~/.local/bin` to `PATH`. For repeated checks, pass the last revision to `gpuq-web progress RUN_ID --since REV`. [Experiment skill](skills/gpuq-experiments/SKILL.md)
+
+## Tests and license
+
+Run the Python suite from `gpuq-web/` with the virtual environment active.
 
 ```bash
 GPUQ_V2_MODE=sandbox GPUQ_V2_STATE="$(mktemp -d)" python -m unittest discover -s tests -v
 ```
 
-## License
-
-The GPUQ Web source in this directory is distributed under the [MIT license](LICENSE). Its dependencies retain their respective licenses.
+GPUQ Web is released under the [MIT license](LICENSE).

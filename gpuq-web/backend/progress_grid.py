@@ -95,4 +95,4 @@ def build_grid(plan, stages):
         sheet["applicable_rows"] = sum(r["applicable"]>0 for r in sheet["rows"])
         sheet["complete_rows"] = sum(0 < r["applicable"] == r["done"] for r in sheet["rows"])
         sheet["complete_cells"] = sum(r["done"] for r in sheet["rows"])
-    return {"row":row_axis or "实验","column":col_axis or "阶段","sheets":list(sheet_map.values())}
+    return {"row":row_axis or "实验","column":col_axis or "阶段","row_is_dimension":bool(row_axis),"column_is_dimension":bool(col_axis),"sheets":list(sheet_map.values())}

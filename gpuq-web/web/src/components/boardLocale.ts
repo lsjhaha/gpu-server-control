@@ -5,7 +5,7 @@ const labels: Record<string, string> = {
   text:'文本', audio:'音频', mesh:'三维网格', hparams:'超参数', projector:'嵌入投影',
   'Custom Scalars':'自定义标量', 'PR Curves':'精确率－召回率曲线', Profile:'性能分析',
   'Debugger V2':'调试器 V2', 'What-If Tool':'假设分析工具', Inactive:'未启用的插件',
-  All:'全部', Settings:'设置', Pinned:'已固定', 'Pin cards for a quick view and comparison':'固定图表后，可以在这里快速查看和比较。',
+  All:'全部', Settings:'设置', Pinned:'已固定', 'Clear all pins':'清除所有固定图表', 'Pin cards for a quick view and comparison':'固定图表后，可以在这里快速查看和比较。',
   Run:'运行', Runs:'运行列表', Smoothed:'平滑值', Value:'原始值', Step:'步数', Relative:'相对时间', Wall:'实际时间',
   'Relative Step':'相对步数', 'Relative Time':'相对时间', Single:'单点', Range:'区间', Close:'关闭', Time:'时间', Cancel:'取消', Save:'保存', Change:'应用', min:'最小值', max:'最大值',
   'Reload data':'自动刷新数据','Reload Period (seconds)':'刷新间隔（秒）','Pagination Limit':'每页显示数量',
@@ -47,7 +47,8 @@ function chinese(raw:string):string | undefined {
   const key=raw.trim().replace(/\s+/g,' ')
   let value=Object.prototype.hasOwnProperty.call(labels,key) ? labels[key] : undefined
   if(!value){
-    if(key===partitionHint) value='从检查点恢复训练，或多个 writer 向同一目录写入重叠步数时，横轴可能回退。启用后，每段递增的步数会单独连线。'
+    if(/^\d+ cards?$/.test(key)) value=key.split(' ')[0]+' 张图表'
+    else if(key===partitionHint) value='从检查点恢复训练，或多个 writer 向同一目录写入重叠步数时，横轴可能回退。启用后，每段递增的步数会单独连线。'
     else if(key.startsWith('Link by step ')) value='按步数联动：'+key.slice(13)
     else if(/^out of \d+ tags?\.$/.test(key)) value='（共 '+key.split(' ')[2]+' 个标签）'
     else if(key.startsWith('Current mode: [')){
@@ -68,7 +69,7 @@ const textTargets=[
   'settings-dialog-component :is(h3,.mdc-label,mat-label)',
   'app-header .plugin-name','app-header mat-label','app-header mat-option .mdc-list-item__primary-text',
   '.filter-view-button .mdc-button__label','.settings-button .mdc-button__label',
-  'metrics-pinned-view-component :is(.group-title,.empty-message)','metrics-filtered-view-component .group-toolbar .group-title',
+  'metrics-pinned-view-component .group-toolbar :is(button,span,.mdc-button__label)','metrics-pinned-view-component :is(.group-title,.empty-message)','metrics-filtered-view-component .group-toolbar .group-title',
   'metrics-empty-tag-match-component','.instruction-content','metrics-main-view-component .sidebar .header h2',
   'metrics-dashboard-settings-component :is(.section-title,.control-name,.mdc-label,.indent,.mat-mdc-select-min-line,.option-content)',
   'metrics-scalar-column-editor-component :is(.mdc-tab__text-label,.mdc-button__label)',

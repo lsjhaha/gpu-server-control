@@ -9,7 +9,32 @@ async function main(){
   await fetch(base+'/api/scheduler/mode',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'aggressive'})})
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox']})
   try{
-    const p=await browser.newPage({viewport:{width:1440,height:960}})
+    const english=await browser.newPage({locale:'en-US',viewport:{width:1440,height:900}})
+    await english.goto(base)
+    await english.getByRole('heading',{name:'GPU availability'}).waitFor()
+    const switcher=english.getByRole('combobox',{name:'Language / 语言'})
+    for(const [route,heading] of [['jobs','Job queue'],['servers','Servers'],['conda','Conda environments'],['settings','Settings'],['experiments','Experiments']]){
+      await english.locator('nav a[href="#/'+route+'"]').click()
+      await english.getByRole('heading',{name:heading,exact:true}).first().waitFor()
+    }
+    await english.getByRole('button',{name:'Stage details',exact:true}).click()
+    await switcher.selectOption('zh')
+    await english.waitForFunction(()=>document.documentElement.lang==='zh-CN')
+    assert.equal(await english.getByRole('button',{name:'阶段明细',exact:true}).getAttribute('aria-pressed'),'true')
+    await english.reload()
+    await english.getByRole('heading',{name:'实验与结果',exact:true}).waitFor()
+    await switcher.selectOption('en')
+    await english.locator('nav a[href="#/"]').click()
+    await english.locator('.availability').first().waitFor()
+    for(const width of [390,1024,1440]){
+      await english.setViewportSize({width,height:900})
+      assert(await english.locator('.availability').evaluateAll(nodes=>nodes.every(n=>{
+        const text=document.createRange();text.selectNodeContents(n)
+        return text.getBoundingClientRect().right <= n.nextElementSibling.getBoundingClientRect().left+1
+      })), 'GPU status overlaps memory at width '+width)
+    }
+    await english.close()
+    const p=await browser.newPage({locale:"zh-CN",viewport:{width:1440,height:960}})
     const errors=[],unwanted=[]
     p.on('pageerror',e=>errors.push(String(e)))
     p.on('request',r=>{if(!r.url().startsWith(base+'/')&&!r.url().startsWith('data:'))unwanted.push(r.url())})
@@ -49,7 +74,7 @@ async function main(){
     assert.equal(await p.evaluate(()=>document.activeElement.id),'gpu-atlas-01-0')
     assert(await p.locator('.proc-chip:not(.proc-job)').filter({hasText:'guest'}).count()>0)
     await p.locator('.proc-chip.proc-job a').first().click()
-    await p.getByText('Job Info',{exact:true}).waitFor()
+    await p.getByText('作业信息',{exact:true}).waitFor()
     await p.locator('summary').filter({hasText:'调度依据'}).click()
     await p.getByText(/atlas-01 ·/).first().waitFor()
     for(const [route,api] of [['/servers','/api/servers'],['/jobs','/api/jobs'],['/conda','/api/conda/archives'],['/settings','/api/settings']]){
@@ -67,7 +92,7 @@ async function main(){
     await board.getByText('TensorBoard',{exact:true}).first().waitFor()
     await board.getByText('/RMSE',{exact:true}).first().waitFor()
     await board.getByText('时间序列',{exact:true}).first().waitFor()
-    const language=p.getByLabel('界面语言')
+    const language=p.getByLabel('Language / 语言')
     await board.locator('app-header settings-button-component button').click()
     await board.getByText('刷新间隔（秒）',{exact:true}).waitFor()
     await p.keyboard.press('Escape')
@@ -112,7 +137,7 @@ async function main(){
     await night.click()
     await board.locator('body.dark-mode').waitFor()
     const runSelect=p.locator('.filters select').nth(1)
-    await runSelect.selectOption({label:'学习率对照 · 0.04 · 跟随更新'});await p.locator('.versions summary').click();await p.getByLabel('历史版本',{exact:true}).selectOption('1')
+    await runSelect.selectOption({label:'lr-0.04 · 跟随更新'});await p.locator('.versions summary').click();await p.getByLabel('历史版本',{exact:true}).selectOption('1')
     await board.getByText('/RMSE',{exact:true}).first().waitFor()
     assert((await p.locator('iframe.native-board').getAttribute('src')).includes('/run-1/'))
     await runSelect.selectOption('')

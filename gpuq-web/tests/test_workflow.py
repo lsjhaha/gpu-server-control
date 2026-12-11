@@ -298,7 +298,11 @@ class WorkflowIntegration(unittest.TestCase):
         self.assertTrue(all(s["state"]=="completed" and len(s["attempts"])==1 for s in stages),stages)
         evals=[s for s in stages if s["name"]=="evaluate"]
         self.assertTrue(all(s["server"]=="atlas-01" and s["results"]["metrics"]["eval/RMSE"]<0.15 for s in evals))
-        self.assertTrue(all(s["results"]["series"]["eval/RMSE"][-1][0]==59 for s in evals))
+        for stage in evals:
+            points = stage["results"]["series"]["eval/RMSE"]
+            self.assertEqual([step for step, _ in points], [*range(0, 60, 5), 59])
+            self.assertGreater(points[0][1], points[-1][1])
+            self.assertEqual(points[-1][1], stage["results"]["metrics"]["eval/RMSE"])
         j=evals[0]["job_id"]
         self.assertTrue(self.client.get(f"/api/jobs/{j}").json["cpu_only"])
         self.assertTrue(self.client.get(f"/api/v2/jobs/{j}/explain").json["history"])
