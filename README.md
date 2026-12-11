@@ -1,8 +1,8 @@
-# GPU Server Control
+# GPUQ
 
 **English** · [简体中文](README.zh-CN.md)
 
-GPUQ Web schedules training and evaluation across Linux GPU servers. The Windows desktop client monitors the same kind of fleet over SSH and includes tools for moving Conda environments and managing a per-server queue.
+GPUQ schedules experiments across Linux GPU servers. Choose the hosts a job can use, follow training and evaluation in the browser, and compare results in TensorBoard. For Windows users, the repository also includes the GPU Server Control desktop client.
 
 ![GPUQ Web showing free cards, memory use and processes on three simulated servers](gpuq-web/docs/images/fleet-en.png)
 
@@ -23,7 +23,7 @@ Each line is a learning rate. At step 59 the fastest-converging run in this sand
 
 ## Windows desktop
 
-The desktop app has three tabs. **GPU Monitor** shows utilization and memory on each host. **Conda Migration** packs and restores environments through shared storage. **Queue Runner** installs the bundled runner, submits jobs and displays their logs.
+GPU Server Control has three tabs. **GPU Monitor** shows utilization and memory on each host. **Conda Migration** packs and restores environments through shared storage. **Queue Runner** installs the bundled runner, submits jobs and displays their logs.
 
 [GPU Monitor screenshot](assets/en1.png) · [Conda Migration screenshot](assets/en2.png) · [Queue Runner screenshot](assets/en3.png)
 

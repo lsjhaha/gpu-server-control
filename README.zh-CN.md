@@ -1,8 +1,8 @@
-# GPU Server Control
+# GPUQ
 
 [English](README.md) · **简体中文**
 
-GPUQ Web 用来在多台 Linux GPU 服务器上排训练、跟评测。仓库里也保留了 Windows 桌面工具，可以通过 SSH 查看卡位、迁移 Conda 环境，或维护单台服务器的作业队列。
+GPUQ 用来在多台 Linux GPU 服务器上调度实验。提交时选好允许使用的主机，在浏览器里跟踪训练和评测，再到 TensorBoard 比较结果。Windows 用户也可以使用仓库里的 GPU Server Control 桌面客户端。
 
 ![GPUQ Web 列出三台模拟服务器的空闲卡位、显存和进程](gpuq-web/docs/images/fleet-zh.png)
 
@@ -23,7 +23,7 @@ GPUQ Web 用来在多台 Linux GPU 服务器上排训练、跟评测。仓库里
 
 ## Windows 桌面版
 
-桌面版有三个标签页。**GPU 监控**显示各台机器的利用率和显存。**Conda 环境迁移**通过共享目录打包、恢复环境。**任务队列**用来安装队列程序、提交作业和查看日志。
+GPU Server Control 桌面版有三个标签页。**GPU 监控**显示各台机器的利用率和显存。**Conda 环境迁移**通过共享目录打包、恢复环境。**任务队列**用来安装队列程序、提交作业和查看日志。
 
 [GPU 监控截图](assets/cn1.png) · [Conda 迁移截图](assets/cn2.png) · [队列截图](assets/cn3.png)
 

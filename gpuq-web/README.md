@@ -10,10 +10,11 @@ On `atlas-01`, GPU 0 has two processes. The green chip links to the GPUQ job. Th
 
 ## Run the sandbox
 
-The sandbox simulates three GPU servers and runs a small regression model on the CPU. On Linux or WSL2, install Python 3.10 or 3.11 with venv support, Node.js 20, and npm. From a checkout of this repository, run
+The sandbox simulates three GPU servers and runs a small regression model on the CPU. On Linux or WSL2, install Python 3.10 or 3.11 with venv support, Node.js 20, and npm. Clone GPUQ and start the sandbox.
 
 ```bash
-cd gpuq-web
+git clone https://github.com/lsjhaha/gpuq.git
+cd gpuq/gpuq-web
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r backend/requirements.txt
