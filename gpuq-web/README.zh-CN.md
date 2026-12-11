@@ -10,10 +10,11 @@
 
 ## 先跑通沙箱
 
-沙箱模拟三台 GPU 服务器，在 CPU 上训练一个小型回归模型。Linux 或 WSL2 上需要 Python 3.10 或 3.11（含 venv）、Node.js 20 和 npm。在仓库根目录运行
+沙箱模拟三台 GPU 服务器，在 CPU 上训练一个小型回归模型。Linux 或 WSL2 上需要 Python 3.10 或 3.11（含 venv）、Node.js 20 和 npm。克隆 GPUQ 后启动沙箱。
 
 ```bash
-cd gpuq-web
+git clone https://github.com/lsjhaha/gpuq.git
+cd gpuq/gpuq-web
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r backend/requirements.txt
