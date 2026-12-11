@@ -39,6 +39,8 @@ export function systemMessage(source?: string): string {
   if (!source) return ''
   const capacity = /^Configuration cannot satisfy (\d+) GPU\(s\) on one server; at most (\d+) matching GPU\(s\) are configured$/.exec(source)
   if (capacity) return uiText('Needs {0} GPUs on one host; the largest eligible host has {1}.', capacity[1], capacity[2])
+  const waiting = /^Waiting: (\d+) matching GPU\(s\) free across eligible hosts; at most (\d+) on one host; need (\d+) together$/.exec(source)
+  if (waiting) return uiText('Free GPUs: {0} across eligible hosts, {1} on the largest available host. This job needs {2} on one host.', ...waiting.slice(1))
   const hold = /^Launch hold (\d+)\/(\d+)s$/.exec(source)
   if (hold) return uiText('Launch hold {0}/{1}s', hold[1], hold[2])
   if (source.startsWith('等待上游：')) return uiText('Waiting for upstream stages: {0}', source.slice(5))
